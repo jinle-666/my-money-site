@@ -40,21 +40,88 @@ const fireConfetti = (isSuper = false) => {
   animate();
 };
 
-// ================= 全局 CSS =================
+// ================= 全局 CSS (前沿极光背景) =================
 const injectGlobalStyles = () => {
   if (document.getElementById('ios-finance-styles')) return;
   const style = document.createElement('style');
   style.id = 'ios-finance-styles';
   style.innerHTML = `
-    :root { --bg: #050505; --card-bg: rgba(30, 30, 35, 0.65); --card-border: rgba(255, 255, 255, 0.08); --text-main: #fff; --text-muted: #a1a1aa; --success: #10b981; --danger: #ef4444; --glass-blur: blur(24px); --radius-lg: 24px; }
-    [data-theme="blue"] { --primary: #3b82f6; --bg-glow-1: rgba(59, 130, 246, 0.15); --bg-glow-2: rgba(6, 182, 212, 0.1); --grad: linear-gradient(135deg, #3b82f6, #06b6d4); }
-    [data-theme="purple"] { --primary: #6366f1; --bg-glow-1: rgba(79, 70, 229, 0.15); --bg-glow-2: rgba(236, 72, 153, 0.1); --grad: linear-gradient(135deg, #6366f1, #ec4899); }
-    [data-theme="green"] { --primary: #10b981; --bg-glow-1: rgba(16, 185, 129, 0.15); --bg-glow-2: rgba(20, 184, 166, 0.1); --grad: linear-gradient(135deg, #10b981, #14b8a6); }
-    body { margin: 0; background-color: var(--bg); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
-    body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 15% 50%, var(--bg-glow-1), transparent 40%), radial-gradient(circle at 85% 30%, var(--bg-glow-2), transparent 40%); filter: blur(80px); transition: background 0.5s; }
+    :root { 
+      --bg: #0a0a0f; 
+      --card-bg: rgba(22, 22, 30, 0.65); 
+      --card-border: rgba(255, 255, 255, 0.1); 
+      --text-main: #fff; 
+      --text-muted: #a1a1aa; 
+      --success: #10b981; 
+      --danger: #ef4444; 
+      --glass-blur: blur(24px); 
+      --radius-lg: 24px;
+      --primary: #6366f1;
+      
+      /* 极光默认色（紫） */
+      --glow-1: rgba(99, 102, 241, 0.6); 
+      --glow-2: rgba(236, 72, 153, 0.5);
+      --glow-3: rgba(59, 130, 246, 0.4);
+      --grad: linear-gradient(135deg, #6366f1, #ec4899); 
+    }
+    
+    [data-theme="blue"] { 
+      --bg: #050b14; 
+      --primary: #3b82f6; 
+      --glow-1: rgba(59, 130, 246, 0.6); 
+      --glow-2: rgba(6, 182, 212, 0.5); 
+      --glow-3: rgba(139, 92, 246, 0.3); 
+      --grad: linear-gradient(135deg, #3b82f6, #06b6d4); 
+    }
+    
+    [data-theme="purple"] { 
+      --bg: #0b0614; 
+      --primary: #6366f1; 
+      --glow-1: rgba(139, 92, 246, 0.6); 
+      --glow-2: rgba(236, 72, 153, 0.5); 
+      --glow-3: rgba(99, 102, 241, 0.4); 
+      --grad: linear-gradient(135deg, #6366f1, #ec4899); 
+    }
+    
+    [data-theme="green"] { 
+      --bg: #050f0c; 
+      --primary: #10b981; 
+      --glow-1: rgba(16, 185, 129, 0.6); 
+      --glow-2: rgba(20, 184, 166, 0.5); 
+      --glow-3: rgba(59, 130, 246, 0.3); 
+      --grad: linear-gradient(135deg, #10b981, #14b8a6); 
+    }
+
+    body { 
+      margin: 0; background-color: var(--bg); color: var(--text-main); 
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; 
+      -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; 
+    }
+
+    /* 动态极光背景 */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: -20%;
+      z-index: -1;
+      background-image: 
+        radial-gradient(circle at 20% 30%, var(--glow-1), transparent 45%),
+        radial-gradient(circle at 80% 70%, var(--glow-2), transparent 45%),
+        radial-gradient(circle at 50% 90%, var(--glow-3), transparent 50%);
+      filter: blur(90px);
+      animation: auroraMove 15s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes auroraMove {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(10deg) scale(1.1); }
+      100% { transform: rotate(-5deg) scale(1.05); }
+    }
+
     * { box-sizing: border-box; }
     .glass-card { background: var(--card-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--card-border); border-radius: var(--radius-lg); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); }
-    .glass-card:hover { background: rgba(45, 45, 50, 0.8); transform: translateY(-4px); }
+    .glass-card:hover { background: rgba(45, 45, 55, 0.85); transform: translateY(-4px); }
     .glass-modal { background: rgba(25, 25, 30, 0.85); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border: 1px solid rgba(255,255,255,0.1); }
     .btn-primary { background: var(--grad); color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -64,10 +131,10 @@ const injectGlobalStyles = () => {
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
     .tab-btn { padding: 8px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--text-muted); transition: all 0.2s; font-size: 0.95rem; white-space: nowrap; }
-    .tab-btn.active { background: rgba(255,255,255,0.1); color: white; }
+    .tab-btn.active { background: rgba(255,255,255,0.15); color: white; }
     
     /* 极客控制台 */
-    .cmd-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); display: flex; z-index: 9999; }
+    .cmd-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); display: flex; z-index: 9999; }
     .cmd-box { width: 100%; max-width: 500px; background: rgba(25, 25, 30, 0.95); border: 1px solid rgba(255,255,255,0.15); display: flex; flex-direction: column; }
     @media (min-width: 601px) {
       .cmd-overlay { align-items: flex-start; justify-content: center; padding-top: 15vh; }
@@ -121,7 +188,6 @@ const getEstimatedDate = (target: number, saved: number, amount: number, cycle: 
 
 // ================= 主应用 =================
 export default function App() {
-  // 数据状态
   const [goals, setGoals] = useState<Goal[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [bills, setBills] = useState<FixedBill[]>([]);
@@ -129,19 +195,16 @@ export default function App() {
   const [stats, setStats] = useState<UserStats>({ streak: 0, lastActiveDate: '', unlockedAchievements: [] });
   const [settings, setSettings] = useState<AppSettings>({ currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple', budgetResetDay: 1 });
 
-  // 界面状态
   const [activeTab, setActiveTab] = useState<'goals' | 'budgets' | 'stats'>('goals');
   const [showSettings, setShowSettings] = useState(false);
   const [showLedger, setShowLedger] = useState(false);
   const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // 快捷控制台
   const [isCmdOpen, setIsCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
   const [cmdSelectedIndex, setCmdSelectedIndex] = useState(0);
 
-  // 弹窗状态
   const [isAddGoalOpen, setIsAddGoalOpen] = useState(false);
   const [isAddBudgetOpen, setIsAddBudgetOpen] = useState(false);
   const [isAddBillOpen, setIsAddBillOpen] = useState(false);
@@ -149,7 +212,6 @@ export default function App() {
   const [actionAmount, setActionAmount] = useState(''); 
   const [actionDate, setActionDate] = useState('');
 
-  // 表单状态
   const [goalForm, setGoalForm] = useState({ name: '', target: '', cycle: 'monthly' as const, amount: '' });
   const [budgetForm, setBudgetForm] = useState({ category: '', limit: '' });
   const [billForm, setBillForm] = useState({ name: '', amount: '', dueDay: '1' });
@@ -157,7 +219,6 @@ export default function App() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // 初始化
   useEffect(() => {
     injectGlobalStyles();
     const load = (key: string, setter: any, fallback: any) => {
@@ -191,14 +252,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // 存储
   const saveGoals = (n: Goal[]) => { setGoals(n); localStorage.setItem('ios_finance_goals', JSON.stringify(n)); };
   const saveBudgets = (n: Budget[]) => { setBudgets(n); localStorage.setItem('ios_finance_budgets', JSON.stringify(n)); };
   const saveBills = (n: FixedBill[]) => { setBills(n); localStorage.setItem('ios_finance_bills', JSON.stringify(n)); };
   const saveTx = (n: Transaction[]) => { setTransactions(n); localStorage.setItem('ios_finance_tx', JSON.stringify(n)); };
   const saveStats = (n: UserStats) => { setStats(n); localStorage.setItem('ios_finance_stats', JSON.stringify(n)); };
 
-  // 成就
   const checkAchievements = (newSavedTotal: number, completedGoals: number) => {
     const newUnlocked = [...stats.unlockedAchievements];
     if (stats.streak >= 3 && !newUnlocked.includes('streak_3')) newUnlocked.push('streak_3');
@@ -212,7 +271,6 @@ export default function App() {
     }
   };
 
-  // 核心动作
   const executeTransaction = () => {
     if (!actionAmount || isNaN(Number(actionAmount)) || !actionModal) return;
     const amount = Number(actionAmount) * (actionModal.mode === 'add' ? 1 : -1);
@@ -290,7 +348,6 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // 快捷控制台逻辑
   const commands = [
     { id: 'goals', label: '切换到存钱目标', icon: '🎯', action: () => setActiveTab('goals') },
     { id: 'budgets', label: '切换到预算与订阅', icon: '🛒', action: () => setActiveTab('budgets') },
@@ -307,7 +364,6 @@ export default function App() {
     else if (e.key === 'Enter' && filteredCommands.length > 0) { executeCommand(filteredCommands[cmdSelectedIndex]); }
   };
 
-  // 图表数据计算
   const generateHeatmap = () => {
     const data = [];
     const today = new Date();
@@ -341,10 +397,8 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', padding: '40px 20px', maxWidth: '1000px', margin: '0 auto' }}>
       
-      {/* 悬浮魔法控制台按钮 */}
       <button className="fab-btn animate-fade-in" onClick={() => { setIsCmdOpen(true); setCmdQuery(''); setCmdSelectedIndex(0); }}>✨</button>
 
-      {/* 控制台弹窗 */}
       {isCmdOpen && (
         <div className="cmd-overlay animate-fade-in" onClick={() => setIsCmdOpen(false)}>
           <div className="cmd-box" onClick={e => e.stopPropagation()}>
@@ -360,7 +414,6 @@ export default function App() {
         </div>
       )}
 
-      {/* 头部 */}
       <header className="header-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
         <div>
           <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, letterSpacing: '-1px' }}>财务中心</h1>
@@ -372,14 +425,12 @@ export default function App() {
         </div>
       </header>
 
-      {/* Tab */}
       <div className="tab-container" style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.05)', padding: '6px', borderRadius: '16px', marginBottom: '24px', overflowX: 'auto' }}>
         <button className={`tab-btn ${activeTab === 'goals' ? 'active' : ''}`} onClick={() => setActiveTab('goals')}>🎯 存钱目标</button>
         <button className={`tab-btn ${activeTab === 'budgets' ? 'active' : ''}`} onClick={() => setActiveTab('budgets')}>🛒 预算与订阅</button>
         <button className={`tab-btn ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>📊 数据成就</button>
       </div>
 
-      {/* ================= Tab 1: 存钱目标 ================= */}
       {activeTab === 'goals' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
@@ -408,7 +459,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= Tab 2: 预算与订阅 ================= */}
       {activeTab === 'budgets' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
@@ -457,25 +507,22 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= Tab 3: 数据与成就 ================= */}
       {activeTab === 'stats' && (
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           
-          {/* 热力图 */}
           <div className="glass-card" style={{ padding: '24px', overflowX: 'auto' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem' }}>🟩 近一年资金活跃度</h3>
             <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 12px)', gridAutoFlow: 'column', gap: '4px', width: 'max-content' }}>
               {heatmapData.map((d, i) => {
                 let bg = 'rgba(255,255,255,0.05)';
-                if (d.amount > 0 && d.amount <= 100) bg = 'rgba(99, 102, 241, 0.4)';
-                else if (d.amount > 100 && d.amount <= 500) bg = 'rgba(99, 102, 241, 0.7)';
-                else if (d.amount > 500) bg = 'rgba(99, 102, 241, 1)';
+                if (d.amount > 0 && d.amount <= 100) bg = 'rgba(255,255,255,0.2)';
+                else if (d.amount > 100 && d.amount <= 500) bg = 'rgba(255,255,255,0.5)';
+                else if (d.amount > 500) bg = 'var(--primary)';
                 return <div key={i} title={`${d.date}: ${d.amount}元`} style={{ width: '12px', height: '12px', borderRadius: '2px', background: bg }} />;
               })}
             </div>
           </div>
 
-          {/* 真实数据柱状图 */}
           <div className="glass-card" style={{ padding: '24px' }}>
             <h3 style={{ margin: '0 0 20px', fontSize: '1.1rem' }}>📊 近 6 个月收支趋势</h3>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '150px', paddingBottom: '20px', borderBottom: '1px solid var(--card-border)' }}>
@@ -494,7 +541,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* 成就 */}
           <div className="glass-card" style={{ padding: '24px' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem' }}>🏆 成就殿堂</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '12px' }}>
@@ -518,9 +564,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 全部保留的弹窗区 ================= */}
-      
-      {/* 详情页 */}
       {activeGoal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg)', display: 'flex', flexDirection: 'column' }} className="animate-fade-in">
           <div style={{ padding: '20px', borderBottom: '1px solid var(--card-border)', display: 'flex', justifyContent: 'space-between' }}>
@@ -548,7 +591,6 @@ export default function App() {
         </div>
       )}
 
-      {/* 记账弹窗 */}
       {actionModal?.isOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '90%', maxWidth: '320px', padding: '24px', borderRadius: '24px' }}>
@@ -563,7 +605,6 @@ export default function App() {
         </div>
       )}
 
-      {/* 新建目标 */}
       {isAddGoalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '24px', borderRadius: '24px' }}>
@@ -582,7 +623,6 @@ export default function App() {
         </div>
       )}
 
-      {/* 新建预算 */}
       {isAddBudgetOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '24px', borderRadius: '24px' }}>
@@ -597,7 +637,6 @@ export default function App() {
         </div>
       )}
 
-      {/* 新建订阅账单 */}
       {isAddBillOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '24px', borderRadius: '24px' }}>
@@ -615,7 +654,6 @@ export default function App() {
         </div>
       )}
 
-      {/* 设置面板 */}
       {showSettings && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', justifyContent: 'flex-end', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '100%', maxWidth: '400px', height: '100%', padding: '24px', overflowY: 'auto' }}>
@@ -659,7 +697,6 @@ export default function App() {
         </div>
       )}
 
-      {/* 总流水 */}
       {showLedger && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '95%', maxWidth: '500px', maxHeight: '80vh', borderRadius: '24px', display: 'flex', flexDirection: 'column' }}>
