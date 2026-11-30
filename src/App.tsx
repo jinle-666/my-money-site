@@ -10,7 +10,6 @@ interface Goal {
   createdAt: number;
 }
 
-// 新增：预算类型
 interface Budget {
   id: string;
   category: string;
@@ -21,21 +20,75 @@ interface Budget {
 
 interface Transaction {
   id: string;
-  type: 'goal' | 'budget'; // 区分是存钱还是花钱
+  type: 'goal' | 'budget';
   refId: string;
   name: string;
-  amount: number; // 存钱为正，花钱为负
+  amount: number;
   date: number;
 }
+
+type ThemeColor = 'purple' | 'blue' | 'green';
 
 interface AppSettings {
   currency: '¥' | '$' | '€';
   hideAmounts: boolean;
   animations: boolean;
   confirmDelete: boolean;
+  themeColor: ThemeColor;
 }
 
-// ================= iOS 高级质感全局 CSS =================
+// ================= 炫酷撒花特效系统 =================
+const fireConfetti = (isSuper = false) => {
+  const canvas = document.createElement('canvas');
+  canvas.style.position = 'fixed';
+  canvas.style.top = '0'; canvas.style.left = '0';
+  canvas.style.width = '100vw'; canvas.style.height = '100vh';
+  canvas.style.pointerEvents = 'none'; canvas.style.zIndex = '9999';
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d')!;
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+
+  const particles: any[] = [];
+  const colors = isSuper ? ['#f43f5e', '#8b5cf6', '#facc15', '#10b981'] : ['#6366f1', '#ec4899'];
+  const count = isSuper ? 200 : 50;
+
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2,
+      vx: (Math.random() - 0.5) * (isSuper ? 20 : 12),
+      vy: (Math.random() - 0.5) * (isSuper ? 20 : 12) - 5,
+      size: Math.random() * 8 + 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1,
+      rotation: Math.random() * 360,
+      rotSpeed: (Math.random() - 0.5) * 10
+    });
+  }
+
+  const animate = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let active = false;
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life -= 0.015; p.rotation += p.rotSpeed;
+      if (p.life > 0) {
+        active = true;
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(p.rotation * Math.PI / 180);
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        ctx.restore();
+      }
+    });
+    if (active) requestAnimationFrame(animate);
+    else canvas.remove();
+  };
+  animate();
+};
+
+// ================= 全局 CSS 与主题 =================
 const injectGlobalStyles = () => {
   if (document.getElementById('ios-finance-styles')) return;
   const style = document.createElement('style');
@@ -43,20 +96,37 @@ const injectGlobalStyles = () => {
   style.innerHTML = `
     :root {
       --bg: #050505;
-      --bg-glow-1: rgba(79, 70, 229, 0.15);
-      --bg-glow-2: rgba(236, 72, 153, 0.1);
       --card-bg: rgba(30, 30, 35, 0.65);
       --card-border: rgba(255, 255, 255, 0.08);
       --card-hover: rgba(45, 45, 50, 0.8);
       --text-main: #ffffff;
       --text-muted: #a1a1aa;
-      --primary: #6366f1;
-      --primary-hover: #818cf8;
       --success: #10b981;
       --danger: #ef4444;
       --glass-blur: blur(24px);
       --radius-lg: 24px;
-      --radius-md: 16px;
+    }
+
+    /* 赛博蓝主题 */
+    [data-theme="blue"] {
+      --primary: #3b82f6;
+      --bg-glow-1: rgba(59, 130, 246, 0.15);
+      --bg-glow-2: rgba(6, 182, 212, 0.1);
+      --grad: linear-gradient(135deg, #3b82f6, #06b6d4);
+    }
+    /* 暗夜紫主题 (默认) */
+    [data-theme="purple"] {
+      --primary: #6366f1;
+      --bg-glow-1: rgba(79, 70, 229, 0.15);
+      --bg-glow-2: rgba(236, 72, 153, 0.1);
+      --grad: linear-gradient(135deg, #6366f1, #ec4899);
+    }
+    /* 翡翠绿主题 */
+    [data-theme="green"] {
+      --primary: #10b981;
+      --bg-glow-1: rgba(16, 185, 129, 0.15);
+      --bg-glow-2: rgba(20, 184, 166, 0.1);
+      --grad: linear-gradient(135deg, #10b981, #14b8a6);
     }
 
     body {
@@ -69,7 +139,7 @@ const injectGlobalStyles = () => {
       content: ''; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1;
       background: radial-gradient(circle at 15% 50%, var(--bg-glow-1), transparent 40%),
                   radial-gradient(circle at 85% 30%, var(--bg-glow-2), transparent 40%);
-      filter: blur(80px); pointer-events: none;
+      filter: blur(80px); pointer-events: none; transition: background 0.5s ease;
     }
 
     * { box-sizing: border-box; }
@@ -91,11 +161,10 @@ const injectGlobalStyles = () => {
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; border: none;
+      background: var(--grad); color: white; border: none;
       border-radius: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s;
     }
     .btn-primary:active { transform: scale(0.97); }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-glass {
       background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.1);
@@ -136,68 +205,60 @@ const CircularProgress = ({ progress, size = 60, strokeWidth = 6, isDanger = fal
   const radius = (size - strokeWidth) / 2;
   const circumference = radius * 2 * Math.PI;
   const offset = circumference - (Math.min(progress, 100) / 100) * circumference;
-  const gradId = isDanger ? "gradDanger" : "gradNormal";
-  
   return (
     <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
       <defs>
-        <linearGradient id="gradNormal" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#6366f1" />
-          <stop offset="100%" stopColor="#ec4899" />
-        </linearGradient>
-        <linearGradient id="gradDanger" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#ef4444" />
-          <stop offset="100%" stopColor="#b91c1c" />
+        <linearGradient id={isDanger ? "gradD" : "gradN"} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={isDanger ? "#ef4444" : "var(--primary)"} />
+          <stop offset="100%" stopColor={isDanger ? "#b91c1c" : "#ec4899"} />
         </linearGradient>
       </defs>
       <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.1)" strokeWidth={strokeWidth} fill="none" />
-      <circle cx={size / 2} cy={size / 2} r={radius} stroke={`url(#${gradId})`} strokeWidth={strokeWidth} fill="none" 
+      <circle cx={size / 2} cy={size / 2} r={radius} stroke={`url(#${isDanger ? 'gradD' : 'gradN'})`} strokeWidth={strokeWidth} fill="none" 
         strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round" style={{ transition: 'stroke-dashoffset 1s ease-in-out' }} />
     </svg>
   );
 };
 
-const calculateTimeToGoal = (target: number, saved: number, monthly: number) => {
+// 计算预计达成日期
+const getEstimatedDate = (target: number, saved: number, monthly: number) => {
   if (saved >= target) return "已完成 ✨";
-  if (!monthly || monthly <= 0) return null;
-  const totalMonths = Math.ceil((target - saved) / monthly);
-  if (totalMonths < 12) return `${totalMonths} 个月`;
-  return `${Math.floor(totalMonths / 12)} 年 ${totalMonths % 12} 个月`;
+  if (!monthly || monthly <= 0) return "未设月存";
+  const months = Math.ceil((target - saved) / monthly);
+  const d = new Date();
+  d.setMonth(d.getMonth() + months);
+  return `预计 ${d.getFullYear()}年${d.getMonth() + 1}月 达成`;
 };
 
 // ================= 主应用 =================
 export default function App() {
-  // 状态
   const [goals, setGoals] = useState<Goal[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [settings, setSettings] = useState<AppSettings>({
-    currency: '¥', hideAmounts: false, animations: true, confirmDelete: true
+    currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple'
   });
 
   const [activeTab, setActiveTab] = useState<'goals' | 'budgets'>('goals');
-
-  // 弹窗状态
   const [showSettings, setShowSettings] = useState(false);
   const [showLedger, setShowLedger] = useState(false);
   const [isAddGoalOpen, setIsAddGoalOpen] = useState(false);
   const [isAddBudgetOpen, setIsAddBudgetOpen] = useState(false);
   const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
-  
-  // 交易弹窗状态
+  const [searchQuery, setSearchQuery] = useState(''); // 新增：流水搜索
+
   const [actionModal, setActionModal] = useState<{
     isOpen: boolean; type: 'goal' | 'budget'; mode: 'add' | 'subtract'; id: string;
   } | null>(null);
   const [actionAmount, setActionAmount] = useState('');
 
-  // 表单状态
   const [goalForm, setGoalForm] = useState({ name: '', target: '', monthly: '' });
   const [budgetForm, setBudgetForm] = useState({ category: '', limit: '' });
   const [editForm, setEditForm] = useState({ target: '', monthly: '' });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // 加载数据
+  // 初始化与数据加载
   useEffect(() => {
     injectGlobalStyles();
     const load = (key: string, setter: any, fallback: any) => {
@@ -207,16 +268,34 @@ export default function App() {
     load('ios_finance_goals', setGoals, []);
     load('ios_finance_budgets', setBudgets, []);
     load('ios_finance_tx', setTransactions, []);
-    load('ios_finance_settings', setSettings, { currency: '¥', hideAmounts: false, animations: true, confirmDelete: true });
+    load('ios_finance_settings', setSettings, { currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple' });
   }, []);
 
-  // 保存数据
+  // 应用主题
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', settings.themeColor || 'purple');
+    localStorage.setItem('ios_finance_settings', JSON.stringify(settings));
+  }, [settings]);
+
+  // 每月自动重置预算逻辑
+  useEffect(() => {
+    const currentMonthKey = new Date().getMonth() + '-' + new Date().getFullYear();
+    const lastReset = localStorage.getItem('budget_last_reset');
+    
+    if (lastReset !== currentMonthKey && budgets.length > 0) {
+      const resetBudgets = budgets.map(b => ({ ...b, spent: 0 }));
+      saveBudgets(resetBudgets);
+      localStorage.setItem('budget_last_reset', currentMonthKey);
+    } else if (!lastReset) {
+      localStorage.setItem('budget_last_reset', currentMonthKey);
+    }
+  }, [budgets]);
+
   const saveGoals = (newGoals: Goal[]) => { setGoals(newGoals); localStorage.setItem('ios_finance_goals', JSON.stringify(newGoals)); };
   const saveBudgets = (newBudgets: Budget[]) => { setBudgets(newBudgets); localStorage.setItem('ios_finance_budgets', JSON.stringify(newBudgets)); };
   const saveTx = (newTx: Transaction[]) => { setTransactions(newTx); localStorage.setItem('ios_finance_tx', JSON.stringify(newTx)); };
   const saveSettings = (newSet: AppSettings) => { setSettings(newSet); localStorage.setItem('ios_finance_settings', JSON.stringify(newSet)); };
 
-  // 目标操作
   const handleAddGoal = () => {
     if (!goalForm.name || !goalForm.target) return;
     const newGoal: Goal = {
@@ -228,7 +307,6 @@ export default function App() {
     setIsAddGoalOpen(false);
   };
 
-  // 预算操作
   const handleAddBudget = () => {
     if (!budgetForm.category || !budgetForm.limit) return;
     const newBudget: Budget = {
@@ -239,7 +317,6 @@ export default function App() {
     setIsAddBudgetOpen(false);
   };
 
-  // 执行交易（存钱或花钱）
   const executeTransaction = () => {
     if (!actionAmount || isNaN(Number(actionAmount)) || !actionModal) return;
     const amount = Number(actionAmount) * (actionModal.mode === 'add' ? 1 : -1);
@@ -247,27 +324,36 @@ export default function App() {
     if (actionModal.type === 'goal') {
       const goal = goals.find(g => g.id === actionModal.id);
       if (goal) {
-        const newSaved = Math.max(0, goal.savedAmount + amount);
-        const actualChange = newSaved - goal.savedAmount;
+        const oldSaved = goal.savedAmount;
+        const newSaved = Math.max(0, oldSaved + amount);
+        const actualChange = newSaved - oldSaved;
+
         if (actualChange !== 0) {
           saveGoals(goals.map(g => g.id === goal.id ? { ...g, savedAmount: newSaved } : g));
           const newTx: Transaction = { id: Date.now().toString(), type: 'goal', refId: goal.id, name: goal.name, amount: actualChange, date: Date.now() };
           saveTx([newTx, ...transactions]);
+
+          // 里程碑撒花特效判断
+          const oldPct = (oldSaved / goal.targetAmount) * 100;
+          const newPct = (newSaved / goal.targetAmount) * 100;
+          if (oldPct < 100 && newPct >= 100) fireConfetti(true);
+          else if (oldPct < 75 && newPct >= 75) fireConfetti();
+          else if (oldPct < 50 && newPct >= 50) fireConfetti();
+          else if (oldPct < 25 && newPct >= 25) fireConfetti();
         }
       }
     } else {
       const budget = budgets.find(b => b.id === actionModal.id);
       if (budget) {
-        // 如果是扣减预算的花销（比如退款），就是 mode='subtract'，amount 为正
-        const actualSpent = Math.max(0, budget.spent + amount);
-        const actualChange = actualSpent - budget.spent;
+        const oldSpent = budget.spent;
+        const actualSpent = Math.max(0, oldSpent + amount);
+        const actualChange = actualSpent - oldSpent;
         
         if (actualChange !== 0) {
           saveBudgets(budgets.map(b => b.id === budget.id ? { ...b, spent: actualSpent } : b));
           const newTx: Transaction = { 
             id: Date.now().toString(), type: 'budget', refId: budget.id, name: budget.category, 
-            amount: -actualChange, // 流水里，花钱记为负数
-            date: Date.now() 
+            amount: -actualChange, date: Date.now() 
           };
           saveTx([newTx, ...transactions]);
         }
@@ -321,20 +407,30 @@ export default function App() {
     reader.readAsText(file);
   };
 
+  // 统计数据用于总览面板
+  const totalSaved = goals.reduce((sum, g) => sum + g.savedAmount, 0);
+  const totalSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
+  const totalFlow = totalSaved + totalSpent;
+  const savedPercent = totalFlow === 0 ? 0 : (totalSaved / totalFlow) * 100;
+
   const activeGoal = goals.find(g => g.id === activeGoalId);
   const activeGoalTxs = transactions.filter(tx => tx.type === 'goal' && tx.refId === activeGoalId);
+  
+  // 过滤流水
+  const filteredTxs = transactions.filter(tx => 
+    tx.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div style={{ minHeight: '100vh', padding: '40px 20px', maxWidth: '1000px', margin: '0 auto' }}>
       
-      {/* 顶部导航 */}
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
         <div>
           <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, letterSpacing: '-1px' }}>财务中心</h1>
           <p style={{ color: 'var(--text-muted)', margin: '8px 0 0 0', fontSize: '1rem' }}>极简 · 优雅 · 掌控</p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="btn-glass" style={{ padding: '10px 16px' }} onClick={() => setShowLedger(true)}>📖 总流水</button>
+          <button className="btn-glass" style={{ padding: '10px 16px' }} onClick={() => { setShowLedger(true); setSearchQuery(''); }}>📖 总流水</button>
           <button className="btn-glass" style={{ padding: '10px', width: '44px' }} onClick={() => saveSettings({ ...settings, hideAmounts: !settings.hideAmounts })}>
             {settings.hideAmounts ? '🙈' : '👁️'}
           </button>
@@ -342,14 +438,35 @@ export default function App() {
         </div>
       </header>
 
-      {/* Tab 切换 */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', background: 'rgba(255,255,255,0.05)', padding: '6px', borderRadius: '16px', width: 'fit-content' }}>
-        <button className={`tab-btn ${activeTab === 'goals' ? 'active' : ''}`} onClick={() => setActiveTab('goals')}>🎯 存钱目标</button>
-        <button className={`tab-btn ${activeTab === 'budgets' ? 'active' : ''}`} onClick={() => setActiveTab('budgets')}>🛒 日常预算</button>
+      {/* 数据总览看板 */}
+      <div className="glass-card" style={{ padding: '24px', marginBottom: '30px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px', flexWrap: 'wrap' }}>
+        <div style={{ flex: 1 }}>
+          <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)', fontSize: '0.9rem' }}>总储蓄 / 总花销</p>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px' }}>
+            <h2 style={{ margin: 0, fontSize: '2rem', fontWeight: 800, color: 'var(--primary)' }}>{formatMoney(totalSaved)}</h2>
+            <span style={{ color: 'var(--text-muted)' }}>vs</span>
+            <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600, color: 'var(--danger)' }}>{formatMoney(totalSpent)}</h2>
+          </div>
+        </div>
+        {/* SVG 甜甜圈小图表 */}
+        <div style={{ position: 'relative', width: '80px', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="80" height="80" style={{ transform: 'rotate(-90deg)' }}>
+            <circle cx="40" cy="40" r="34" stroke="var(--danger)" strokeWidth="12" fill="none" opacity="0.3" />
+            <circle cx="40" cy="40" r="34" stroke="var(--primary)" strokeWidth="12" fill="none" 
+              strokeDasharray={2 * Math.PI * 34} 
+              strokeDashoffset={2 * Math.PI * 34 * (1 - savedPercent / 100)} 
+              strokeLinecap="round" style={{ transition: 'stroke-dashoffset 1s ease' }} 
+            />
+          </svg>
+          <span style={{ position: 'absolute', fontSize: '0.8rem', fontWeight: 700 }}>{savedPercent.toFixed(0)}%</span>
+        </div>
       </div>
 
-      {/* 顶部操作区 */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.05)', padding: '6px', borderRadius: '16px' }}>
+          <button className={`tab-btn ${activeTab === 'goals' ? 'active' : ''}`} onClick={() => setActiveTab('goals')}>🎯 存钱目标</button>
+          <button className={`tab-btn ${activeTab === 'budgets' ? 'active' : ''}`} onClick={() => setActiveTab('budgets')}>🛒 日常预算</button>
+        </div>
         {activeTab === 'goals' ? (
           <button className="btn-primary" style={{ padding: '10px 20px' }} onClick={() => setIsAddGoalOpen(true)}>+ 新建目标</button>
         ) : (
@@ -357,12 +474,10 @@ export default function App() {
         )}
       </div>
 
-      {/* 列表区 */}
       {activeTab === 'goals' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
           {goals.map(goal => {
             const progress = Math.min((goal.savedAmount / goal.targetAmount) * 100, 100);
-            const isComplete = goal.savedAmount >= goal.targetAmount;
             return (
               <div key={goal.id} className="glass-card" style={{ padding: '24px', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
                 onClick={() => { setActiveGoalId(goal.id); setEditForm({ target: goal.targetAmount.toString(), monthly: goal.monthlySave.toString() }); }}
@@ -370,8 +485,9 @@ export default function App() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                   <div>
                     <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>{goal.name}</h3>
+                    {/* 预计达成日期 */}
                     <p style={{ margin: '6px 0 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      {isComplete ? '已达成 ✨' : (calculateTimeToGoal(goal.targetAmount, goal.savedAmount, goal.monthlySave) || '未设目标')}
+                      📅 {getEstimatedDate(goal.targetAmount, goal.savedAmount, goal.monthlySave)}
                     </p>
                   </div>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -392,7 +508,6 @@ export default function App() {
               </div>
             );
           })}
-          {goals.length === 0 && <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}><p style={{ fontSize: '3rem', margin: 0 }}>💎</p><p>还没有存钱目标，新建一个吧</p></div>}
         </div>
       )}
 
@@ -402,7 +517,6 @@ export default function App() {
             const progress = (budget.spent / budget.limit) * 100;
             const isOver = budget.spent > budget.limit;
             const remaining = budget.limit - budget.spent;
-
             return (
               <div key={budget.id} className="glass-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
@@ -417,7 +531,6 @@ export default function App() {
                     <span style={{ position: 'absolute', fontSize: '0.8rem', fontWeight: 800, color: isOver ? 'var(--danger)' : 'white' }}>{progress.toFixed(0)}%</span>
                   </div>
                 </div>
-
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', background: 'rgba(0,0,0,0.2)', padding: '12px', borderRadius: '12px' }}>
                   <div style={{ textAlign: 'center', flex: 1 }}>
                     <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>总预算</p>
@@ -429,7 +542,6 @@ export default function App() {
                     <p style={{ margin: '4px 0 0 0', fontSize: '1rem', fontWeight: 600, color: 'var(--danger)' }}>{formatMoney(budget.spent)}</p>
                   </div>
                 </div>
-
                 <div style={{ display: 'flex', gap: '10px', marginTop: 'auto' }}>
                   <button className="btn-primary" style={{ flex: 1, padding: '10px' }} onClick={() => setActionModal({ isOpen: true, type: 'budget', mode: 'add', id: budget.id })}>💸 记一笔</button>
                   <button className="btn-glass" style={{ padding: '10px 14px' }} onClick={() => setActionModal({ isOpen: true, type: 'budget', mode: 'subtract', id: budget.id })} title="退款/扣减">↩️</button>
@@ -438,11 +550,10 @@ export default function App() {
               </div>
             );
           })}
-          {budgets.length === 0 && <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '60px', color: 'var(--text-muted)' }}><p style={{ fontSize: '3rem', margin: 0 }}>🛒</p><p>还没有日常预算，新建一个吧</p></div>}
         </div>
       )}
 
-      {/* ================= 详情页（目标专用） ================= */}
+      {/* ================= 详情页 ================= */}
       {activeGoal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg)', display: 'flex', flexDirection: 'column' }} className="animate-slide-up">
           <div style={{ padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--card-border)' }}>
@@ -477,7 +588,7 @@ export default function App() {
                 </div>
               </div>
               <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.9rem', color: 'var(--primary)' }}>⏱️ 预计达成：{calculateTimeToGoal(Number(editForm.target), activeGoal.savedAmount, Number(editForm.monthly)) || '未设置'}</span>
+                <span style={{ fontSize: '0.9rem', color: 'var(--primary)' }}>📅 {getEstimatedDate(Number(editForm.target), activeGoal.savedAmount, Number(editForm.monthly))}</span>
                 <button className="btn-primary" style={{ padding: '10px 20px' }} onClick={handleUpdateGoalConfig}>保存修改</button>
               </div>
             </div>
@@ -508,6 +619,26 @@ export default function App() {
               <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1.5rem', cursor: 'pointer' }}>✕</button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              
+              {/* 自定义主题 */}
+              <div>
+                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>个性主题光晕</h3>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  {[
+                    { id: 'purple', name: '暗夜紫', color: '#6366f1' },
+                    { id: 'blue', name: '赛博蓝', color: '#3b82f6' },
+                    { id: 'green', name: '翡翠绿', color: '#10b981' }
+                  ].map(t => (
+                    <button key={t.id} onClick={() => saveSettings({ ...settings, themeColor: t.id as ThemeColor })} 
+                      style={{ flex: 1, padding: '12px 4px', borderRadius: '10px', cursor: 'pointer', 
+                        border: settings.themeColor === t.id ? `2px solid ${t.color}` : '1px solid var(--card-border)', 
+                        background: 'rgba(255,255,255,0.05)', color: 'white', fontSize: '0.85rem', transition: 'all 0.2s' }}>
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>货币符号</h3>
                 <div style={{ display: 'flex', gap: '10px' }}>
@@ -522,10 +653,6 @@ export default function App() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
                   <span>隐藏金额 (隐私模式)</span>
                   <input type="checkbox" checked={settings.hideAmounts} onChange={e => saveSettings({ ...settings, hideAmounts: e.target.checked })} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
-                  <span>UI 交互动画</span>
-                  <input type="checkbox" checked={settings.animations} onChange={e => saveSettings({ ...settings, animations: e.target.checked })} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0' }}>
                   <span>删除前二次确认</span>
@@ -546,17 +673,27 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 总流水 ================= */}
+      {/* ================= 总流水 (包含搜索) ================= */}
       {showLedger && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '500px', maxHeight: '80vh', borderRadius: '24px', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ padding: '24px', borderBottom: '1px solid var(--card-border)', display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--card-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem' }}>📖 全局流水</h2>
               <button onClick={() => setShowLedger(false)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
+            {/* 搜索框 */}
+            <div style={{ padding: '16px 24px 0' }}>
+              <input 
+                type="text" 
+                placeholder="🔍 搜索流水记录..." 
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                style={{ width: '100%', padding: '10px 16px', borderRadius: '12px', fontSize: '0.9rem' }}
+              />
+            </div>
             <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
-              {transactions.length === 0 ? <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>还没有任何流水</p> : 
-                transactions.map(tx => (
+              {filteredTxs.length === 0 ? <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>没有找到匹配的流水</p> : 
+                filteredTxs.map(tx => (
                   <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '16px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                     <div>
                       <div style={{ fontWeight: 500 }}>{tx.type === 'goal' ? '🎯 ' : '🛒 '}{tx.name}</div>
@@ -571,7 +708,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 新建目标 ================= */}
+      {/* ================= 其他弹窗(新建/修改) ================= */}
       {isAddGoalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '32px', borderRadius: '24px' }}>
@@ -587,7 +724,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 新建预算 ================= */}
       {isAddBudgetOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '32px', borderRadius: '24px' }}>
@@ -602,7 +738,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 执行交易弹窗 (存钱/花钱) ================= */}
       {actionModal?.isOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '320px', padding: '32px', borderRadius: '24px' }}>
@@ -628,7 +763,7 @@ export default function App() {
                 }} 
                 onClick={executeTransaction}
               >
-                确认{(actionModal.type === 'goal' ? actionModal.mode === 'add' : actionModal.mode === 'add') ? '提交' : '扣减'}
+                确认
               </button>
             </div>
           </div>
