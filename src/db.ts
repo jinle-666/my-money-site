@@ -9,7 +9,6 @@ export interface Goal {
   createdAt: string;
 }
 
-// 新增：存钱记录的数据结构
 export interface Deposit {
   id: number;
   goalId: number;
@@ -17,14 +16,26 @@ export interface Deposit {
   date: string;
 }
 
+// 新增：支出记账表
+export interface Expense {
+  id: number;
+  amount: number;
+  category: string;
+  note: string;
+  date: string;
+}
+
 const db = new Dexie('MoneySiteDB') as Dexie & {
   goals: EntityTable<Goal, 'id'>;
-  deposits: EntityTable<Deposit, 'id'>; // 新增：存钱记录表
+  deposits: EntityTable<Deposit, 'id'>;
+  expenses: EntityTable<Expense, 'id'>;
 };
 
-db.version(1).stores({
+// 注意这里版本号升级到了 2
+db.version(2).stores({
   goals: '++id, status',
-  deposits: '++id, goalId, date', // 新增：建立存钱记录表
+  deposits: '++id, goalId, date',
+  expenses: '++id, date, category',
 });
 
 export { db };
