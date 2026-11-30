@@ -6,8 +6,8 @@ interface Goal {
   name: string;
   targetAmount: number;
   savedAmount: number;
-  saveCycle: 'daily' | 'weekly' | 'monthly'; // 新增：存款周期
-  saveAmount: number; // 改为：每个周期计划存多少
+  saveCycle: 'daily' | 'weekly' | 'monthly';
+  saveAmount: number;
   createdAt: number;
 }
 
@@ -36,10 +36,11 @@ interface AppSettings {
   animations: boolean;
   confirmDelete: boolean;
   themeColor: ThemeColor;
-  budgetResetDay: number; // 新增：预算每月重置日 (1-28)
+  budgetResetDay: number;
+  bgImage: string; // 新增：背景图片
 }
 
-// ================= 炫酷撒花特效系统 =================
+// ================= 炫酷撒花特效 =================
 const fireConfetti = (isSuper = false) => {
   const canvas = document.createElement('canvas');
   canvas.style.position = 'fixed';
@@ -83,11 +84,15 @@ const fireConfetti = (isSuper = false) => {
   animate();
 };
 
-// ================= 全局 CSS 与主题 =================
-const injectGlobalStyles = () => {
-  if (document.getElementById('ios-finance-styles')) return;
-  const style = document.createElement('style');
-  style.id = 'ios-finance-styles';
+// ================= 全局 CSS 与背景图逻辑 =================
+const injectGlobalStyles = (bgImage: string) => {
+  let style = document.getElementById('ios-finance-styles') as HTMLStyleElement;
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'ios-finance-styles';
+    document.head.appendChild(style);
+  }
+  
   style.innerHTML = `
     :root {
       --bg: #050505;
@@ -110,8 +115,21 @@ const injectGlobalStyles = () => {
       margin: 0; background-color: var(--bg); color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden;
+      background-image: ${bgImage ? `url(${bgImage})` : 'none'};
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
     }
 
+    /* 背景遮罩层，确保有图时字依然清晰 */
+    body::after {
+      content: ''; position: fixed; inset: 0; z-index: -2;
+      background: ${bgImage ? 'rgba(0, 0, 0, 0.6)' : 'transparent'};
+      transition: background 0.3s;
+    }
+
+    /* 光晕层 */
     body::before {
       content: ''; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1;
       background: radial-gradient(circle at 15% 50%, var(--bg-glow-1), transparent 40%), radial-gradient(circle at 85% 30%, var(--bg-glow-2), transparent 40%);
@@ -152,7 +170,6 @@ const injectGlobalStyles = () => {
     .tab-btn { padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--text-muted); transition: all 0.2s; }
     .tab-btn.active { background: rgba(255,255,255,0.1); color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
   `;
-  document.head.appendChild(style);
 };
 
 // ================= 环形进度条 =================
@@ -175,7 +192,6 @@ const CircularProgress = ({ progress, size = 60, strokeWidth = 6, isDanger = fal
   );
 };
 
-// 计算预计达成日期
 const getEstimatedDate = (target: number, saved: number, amount: number, cycle: 'daily' | 'weekly' | 'monthly') => {
   if (saved >= target) return "已完成 ✨";
   if (!amount || amount <= 0) return "未设计划";
@@ -202,7 +218,7 @@ export default function App() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [settings, setSettings] = useState<AppSettings>({
-    currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple', budgetResetDay: 1
+    currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple', budgetResetDay: 1, bgImage: ''
   });
 
   const [activeTab, setActiveTab] = useState<'goals' | 'budgets'>('goals');
@@ -213,24 +229,19 @@ export default function App() {
   const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [actionModal, setActionModal] = useState<{
-    isOpen: boolean; type: 'goal' | 'budget'; mode: 'add' | 'subtract'; id: string;
-  } | null>(null);
-  
-  // 交易弹窗状态 (加入自定义日期)
+  const [actionModal, setActionModal] = useState<{ isOpen: boolean; type: 'goal' | 'budget'; mode: 'add' | 'subtract'; id: string; } | null>(null);
   const [actionAmount, setActionAmount] = useState('');
-  const [actionDate, setActionDate] = useState(''); // format: YYYY-MM-DD
+  const [actionDate, setActionDate] = useState('');
 
-  // 表单状态
   const [goalForm, setGoalForm] = useState({ name: '', target: '', cycle: 'monthly' as const, amount: '' });
   const [budgetForm, setBudgetForm] = useState({ category: '', limit: '' });
   const [editForm, setEditForm] = useState({ target: '', cycle: 'monthly' as const, amount: '' });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const bgFileInputRef = useRef<HTMLInputElement>(null); // 背景上传
 
-  // 初始化与数据加载
+  // 初始化
   useEffect(() => {
-    injectGlobalStyles();
     const load = (key: string, setter: any, fallback: any) => {
       const item = localStorage.getItem(key);
       if (item) { try { setter(JSON.parse(item)); } catch (e) { setter(fallback); } }
@@ -238,23 +249,23 @@ export default function App() {
     load('ios_finance_goals', setGoals, []);
     load('ios_finance_budgets', setBudgets, []);
     load('ios_finance_tx', setTransactions, []);
-    load('ios_finance_settings', setSettings, { currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple', budgetResetDay: 1 });
+    load('ios_finance_settings', setSettings, { currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple', budgetResetDay: 1, bgImage: '' });
   }, []);
 
-  // 应用主题
+  // 应用样式与背景
   useEffect(() => {
+    injectGlobalStyles(settings.bgImage);
     document.documentElement.setAttribute('data-theme', settings.themeColor || 'purple');
     localStorage.setItem('ios_finance_settings', JSON.stringify(settings));
   }, [settings]);
 
-  // 每月自定义日期重置预算逻辑
+  // 每月重置预算
   useEffect(() => {
     const today = new Date();
     const currentMonthKey = `${today.getFullYear()}-${today.getMonth()}`;
     const lastReset = localStorage.getItem('budget_last_reset');
     const resetDay = settings.budgetResetDay || 1;
     
-    // 如果今天是或已经过了设定的重置日，且本月还没重置过，就重置
     if (today.getDate() >= resetDay && lastReset !== currentMonthKey) {
       if (budgets.length > 0 && budgets.some(b => b.spent > 0)) {
         saveBudgets(budgets.map(b => ({ ...b, spent: 0 })));
@@ -267,6 +278,23 @@ export default function App() {
   const saveBudgets = (newBudgets: Budget[]) => { setBudgets(newBudgets); localStorage.setItem('ios_finance_budgets', JSON.stringify(newBudgets)); };
   const saveTx = (newTx: Transaction[]) => { setTransactions(newTx); localStorage.setItem('ios_finance_tx', JSON.stringify(newTx)); };
   const saveSettings = (newSet: AppSettings) => { setSettings(newSet); localStorage.setItem('ios_finance_settings', JSON.stringify(newSet)); };
+
+  // 上传本地背景图片
+  const handleBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert('图片太大了，建议压缩到 2MB 以内，否则浏览器存储会爆满。');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64Str = event.target?.result as string;
+      saveSettings({ ...settings, bgImage: base64Str });
+    };
+    reader.readAsDataURL(file);
+    if (bgFileInputRef.current) bgFileInputRef.current.value = '';
+  };
 
   const handleAddGoal = () => {
     if (!goalForm.name || !goalForm.target) return;
@@ -289,7 +317,6 @@ export default function App() {
     setIsAddBudgetOpen(false);
   };
 
-  // 打开交易弹窗时，默认填入今天日期
   const openActionModal = (type: 'goal' | 'budget', mode: 'add' | 'subtract', id: string) => {
     setActionModal({ isOpen: true, type, mode, id });
     const todayStr = new Date().toISOString().split('T')[0];
@@ -299,7 +326,6 @@ export default function App() {
   const executeTransaction = () => {
     if (!actionAmount || isNaN(Number(actionAmount)) || !actionModal) return;
     const amount = Number(actionAmount) * (actionModal.mode === 'add' ? 1 : -1);
-    // 使用用户选择的日期，转成时间戳
     const txTimestamp = actionDate ? new Date(actionDate).getTime() : Date.now();
 
     if (actionModal.type === 'goal') {
@@ -528,7 +554,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 详情页 ================= */}
       {activeGoal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg)', display: 'flex', flexDirection: 'column' }} className="animate-slide-up">
           <div style={{ padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--card-border)' }}>
@@ -593,7 +618,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 设置 ================= */}
       {showSettings && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', justifyContent: 'flex-end', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '100%', maxWidth: '400px', height: '100%', padding: '32px', overflowY: 'auto' }}>
@@ -603,6 +627,27 @@ export default function App() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               
+              <div>
+                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>自定义背景图</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <input 
+                    type="text" 
+                    placeholder="粘贴图片网络链接 (URL)" 
+                    value={settings.bgImage.startsWith('data:') ? '' : settings.bgImage}
+                    onChange={e => saveSettings({ ...settings, bgImage: e.target.value })}
+                    style={{ width: '100%' }} 
+                  />
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    <button className="btn-glass" style={{ flex: 1, padding: '10px' }} onClick={() => bgFileInputRef.current?.click()}>📁 上传本地图片</button>
+                    {settings.bgImage && (
+                      <button className="btn-glass" style={{ padding: '10px', color: 'var(--danger)' }} onClick={() => saveSettings({ ...settings, bgImage: '' })}>清除</button>
+                    )}
+                  </div>
+                  <input type="file" accept="image/*" ref={bgFileInputRef} onChange={handleBgUpload} style={{ display: 'none' }} />
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>注：本地图片文件较大时可能会保存失败，建议使用网络链接。</p>
+                </div>
+              </div>
+
               <div>
                 <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>个性主题光晕</h3>
                 <div style={{ display: 'flex', gap: '10px' }}>
@@ -660,7 +705,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 总流水 ================= */}
       {showLedger && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '500px', maxHeight: '80vh', borderRadius: '24px', display: 'flex', flexDirection: 'column' }}>
@@ -694,7 +738,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 新建目标/预算弹窗 ================= */}
       {isAddGoalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '32px', borderRadius: '24px' }}>
@@ -733,7 +776,6 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 交易弹窗 (含自定义日期) ================= */}
       {actionModal?.isOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '320px', padding: '32px', borderRadius: '24px' }}>
@@ -750,7 +792,7 @@ export default function App() {
             />
             
             <div style={{ marginBottom: '24px' }}>
-              <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '8px' }}>自定义日期（补记/改日期）</label>
+              <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '8px' }}>日期（补记/改日期）</label>
               <input 
                 type="date"
                 value={actionDate}
