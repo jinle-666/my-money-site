@@ -65,14 +65,35 @@ const injectGlobalStyles = () => {
     .tab-btn { padding: 8px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--text-muted); transition: all 0.2s; font-size: 0.95rem; }
     .tab-btn.active { background: rgba(255,255,255,0.1); color: white; }
     
-    /* 极客快捷搜索框样式 */
-    .cmd-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); display: flex; align-items: flex-start; justify-content: center; padding-top: 15vh; z-index: 9999; }
-    .cmd-box { width: 100%; max-width: 500px; background: rgba(25, 25, 30, 0.9); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; box-shadow: 0 30px 60px rgba(0,0,0,0.6); overflow: hidden; }
-    .cmd-input { width: 100%; background: transparent !important; border: none !important; border-bottom: 1px solid rgba(255,255,255,0.1) !important; padding: 20px; font-size: 1.2rem; border-radius: 0 !important; }
-    .cmd-results { max-height: 300px; overflow-y: auto; padding: 10px; }
-    .cmd-item { padding: 12px 16px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--text-muted); }
+    /* 移动端滑出抽屉样式 */
+    .cmd-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); display: flex; z-index: 9999; }
+    .cmd-box { width: 100%; max-width: 500px; background: rgba(25, 25, 30, 0.95); border: 1px solid rgba(255,255,255,0.15); display: flex; flex-direction: column; }
+    
+    /* 电脑端居中，手机端从底部滑出 */
+    @media (min-width: 601px) {
+      .cmd-overlay { align-items: flex-start; justify-content: center; padding-top: 15vh; }
+      .cmd-box { border-radius: 20px; box-shadow: 0 30px 60px rgba(0,0,0,0.6); overflow: hidden; max-height: 60vh; }
+    }
+    @media (max-width: 600px) {
+      .cmd-overlay { align-items: flex-end; }
+      .cmd-box { border-radius: 24px 24px 0 0; border-bottom: none; max-height: 80vh; animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    }
+
+    .cmd-input { width: 100%; background: transparent !important; border: none !important; border-bottom: 1px solid rgba(255,255,255,0.1) !important; padding: 20px; font-size: 1.1rem; border-radius: 0 !important; }
+    .cmd-results { flex: 1; overflow-y: auto; padding: 10px; }
+    .cmd-item { padding: 14px 16px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 1rem; }
     .cmd-item:hover, .cmd-item.selected { background: rgba(255,255,255,0.1); color: white; }
 
+    /* 悬浮魔法按钮 */
+    .fab-btn {
+      position: fixed; bottom: 30px; right: 30px; width: 56px; height: 56px; border-radius: 28px;
+      background: var(--grad); color: white; font-size: 1.5rem; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: none; cursor: pointer; z-index: 900;
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .fab-btn:active { transform: scale(0.9); }
+    
     @media (max-width: 600px) { .header-container { flex-direction: column; align-items: flex-start !important; gap: 16px; } .header-actions { width: 100%; justify-content: space-between; } .tab-container { width: 100%; overflow-x: auto; white-space: nowrap; } }
   `;
   document.head.appendChild(style);
@@ -90,6 +111,15 @@ const CircularProgress = ({ progress, size = 60, strokeWidth = 6, isDanger = fal
   );
 };
 
+const getEstimatedDate = (target: number, saved: number, amount: number, cycle: 'daily' | 'weekly' | 'monthly') => {
+  if (saved >= target) return "已完成 ✨"; if (!amount || amount <= 0) return "未设计划";
+  const remaining = target - saved; const d = new Date();
+  if (cycle === 'monthly') { d.setMonth(d.getMonth() + Math.ceil(remaining / amount)); return `预计 ${d.getFullYear()}年${d.getMonth() + 1}月`; }
+  if (cycle === 'weekly') d.setDate(d.getDate() + Math.ceil(remaining / amount) * 7);
+  else d.setDate(d.getDate() + Math.ceil(remaining / amount));
+  return `预计 ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+};
+
 // ================= 主应用 =================
 export default function App() {
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -101,17 +131,15 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<'goals' | 'budgets' | 'stats'>('goals');
   
-  // 极客控制台状态
+  // 魔法控制台状态
   const [isCmdOpen, setIsCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
   const [cmdSelectedIndex, setCmdSelectedIndex] = useState(0);
 
-  // 弹窗状态
   const [actionModal, setActionModal] = useState<{ isOpen: boolean; type: 'goal' | 'budget'; mode: 'add' | 'subtract'; id: string; } | null>(null);
   const [actionAmount, setActionAmount] = useState(''); const [actionDate, setActionDate] = useState('');
   const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
 
-  // 初始化与打卡
   useEffect(() => {
     injectGlobalStyles();
     const load = (key: string, setter: any, fallback: any) => {
@@ -136,22 +164,15 @@ export default function App() {
     localStorage.setItem('ios_finance_settings', JSON.stringify(settings));
   }, [settings]);
 
-  // 监听 Ctrl+K 快捷键
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault();
-        setIsCmdOpen(true);
-        setCmdQuery('');
-        setCmdSelectedIndex(0);
-      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); setIsCmdOpen(true); setCmdQuery(''); setCmdSelectedIndex(0); }
       if (e.key === 'Escape') setIsCmdOpen(false);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // 处理控制台命令逻辑
   const commands = [
     { id: 'goals', label: '切换到存钱目标', icon: '🎯', action: () => setActiveTab('goals') },
     { id: 'budgets', label: '切换到预算与订阅', icon: '🛒', action: () => setActiveTab('budgets') },
@@ -162,11 +183,7 @@ export default function App() {
   ];
 
   const filteredCommands = commands.filter(c => c.label.includes(cmdQuery));
-
-  const executeCommand = (cmd: any) => {
-    cmd.action();
-    setIsCmdOpen(false);
-  };
+  const executeCommand = (cmd: any) => { cmd.action(); setIsCmdOpen(false); };
 
   const handleCmdKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setCmdSelectedIndex(prev => (prev + 1) % filteredCommands.length); }
@@ -174,7 +191,7 @@ export default function App() {
     else if (e.key === 'Enter' && filteredCommands.length > 0) { executeCommand(filteredCommands[cmdSelectedIndex]); }
   };
 
-  // 生成近 365 天的流水热力图数据
+  // 真实数据计算热力图
   const generateHeatmap = () => {
     const data = [];
     const today = new Date();
@@ -189,19 +206,37 @@ export default function App() {
   };
   const heatmapData = generateHeatmap();
 
+  // 真实数据计算近 6 个月趋势
+  const getChartData = () => {
+    const data = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(); d.setMonth(d.getMonth() - i);
+      const mKey = `${d.getFullYear()}-${d.getMonth()}`;
+      const monthTxs = transactions.filter(t => {
+        const td = new Date(t.date); return `${td.getFullYear()}-${td.getMonth()}` === mKey;
+      });
+      const income = monthTxs.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+      const expense = Math.abs(monthTxs.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0));
+      data.push({ name: `${d.getMonth() + 1}月`, income, expense });
+    }
+    return data;
+  };
+  const chartData = getChartData();
+  const maxChartValue = Math.max(...chartData.map(d => Math.max(d.income, d.expense)), 1000);
+
   return (
     <div style={{ minHeight: '100vh', padding: '40px 20px', maxWidth: '1000px', margin: '0 auto' }}>
       
-      {/* 提示词 */}
-      <div style={{ position: 'fixed', bottom: '20px', left: '50%', transform: 'translateX(-50%)', background: 'rgba(255,255,255,0.05)', padding: '8px 16px', borderRadius: '20px', fontSize: '0.8rem', color: 'var(--text-muted)', border: '1px solid var(--border)', zIndex: 100 }}>
-        按 <kbd style={{ background: 'rgba(255,255,255,0.1)', padding: '2px 6px', borderRadius: '4px', fontFamily: 'monospace' }}>Ctrl + K</kbd> 唤醒控制台
-      </div>
+      {/* 移动端悬浮魔法按钮 */}
+      <button className="fab-btn animate-fade-in" onClick={() => { setIsCmdOpen(true); setCmdQuery(''); setCmdSelectedIndex(0); }}>
+        ✨
+      </button>
 
-      {/* 极客控制台弹窗 */}
+      {/* 极客控制台弹窗（手机底部滑出/电脑居中） */}
       {isCmdOpen && (
         <div className="cmd-overlay animate-fade-in" onClick={() => setIsCmdOpen(false)}>
           <div className="cmd-box" onClick={e => e.stopPropagation()}>
-            <input className="cmd-input" placeholder="输入指令..." value={cmdQuery} onChange={e => setCmdQuery(e.target.value)} onKeyDown={handleCmdKeyDown} autoFocus />
+            <input className="cmd-input" placeholder="输入指令 (如: 主题, 预算)..." value={cmdQuery} onChange={e => setCmdQuery(e.target.value)} onKeyDown={handleCmdKeyDown} autoFocus />
             <div className="cmd-results">
               {filteredCommands.map((cmd, idx) => (
                 <div key={cmd.id} className={`cmd-item ${idx === cmdSelectedIndex ? 'selected' : ''}`} onClick={() => executeCommand(cmd)}>
@@ -221,18 +256,17 @@ export default function App() {
         </div>
       </header>
 
-      {/* Tab 切换 */}
       <div className="tab-container" style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.05)', padding: '6px', borderRadius: '16px', marginBottom: '24px', overflowX: 'auto' }}>
         <button className={`tab-btn ${activeTab === 'goals' ? 'active' : ''}`} onClick={() => setActiveTab('goals')}>🎯 存钱目标</button>
         <button className={`tab-btn ${activeTab === 'budgets' ? 'active' : ''}`} onClick={() => setActiveTab('budgets')}>🛒 预算与订阅</button>
         <button className={`tab-btn ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>📊 数据成就</button>
       </div>
 
-      {/* ================= 数据与成就 (重点看这里) ================= */}
+      {/* ================= 数据与成就 ================= */}
       {activeTab === 'stats' && (
         <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           
-          {/* 终极炫酷：GitHub 风格资金热力图 */}
+          {/* 炫酷热力图 */}
           <div className="glass-card" style={{ padding: '24px', overflowX: 'auto' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem' }}>🟩 近一年资金活跃度</h3>
             <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 12px)', gridAutoFlow: 'column', gap: '4px', width: 'max-content' }}>
@@ -244,24 +278,34 @@ export default function App() {
                 return <div key={i} title={`${d.date}: ${d.amount}元`} style={{ width: '12px', height: '12px', borderRadius: '2px', background: bg, transition: 'background 0.3s' }} />;
               })}
             </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '4px', marginTop: '12px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              少 <div style={{ width: '10px', height: '10px', background: 'rgba(255,255,255,0.05)', borderRadius: '2px' }} />
+              <div style={{ width: '10px', height: '10px', background: 'rgba(99, 102, 241, 0.4)', borderRadius: '2px' }} />
+              <div style={{ width: '10px', height: '10px', background: 'rgba(99, 102, 241, 0.7)', borderRadius: '2px' }} />
+              <div style={{ width: '10px', height: '10px', background: 'rgba(99, 102, 241, 1)', borderRadius: '2px' }} /> 多
+            </div>
           </div>
 
-          {/* 柱状图 */}
+          {/* 真实数据柱状图 */}
           <div className="glass-card" style={{ padding: '24px' }}>
             <h3 style={{ margin: '0 0 20px', fontSize: '1.1rem' }}>📊 近 6 个月收支趋势</h3>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '150px', paddingBottom: '20px', borderBottom: '1px solid var(--card-border)' }}>
-              {[1,2,3,4,5,6].map((m, i) => {
-                const hInc = Math.random() * 80 + 20; const hExp = Math.random() * 80 + 20;
+              {chartData.map((d, i) => {
+                const hInc = (d.income / maxChartValue) * 100; const hExp = (d.expense / maxChartValue) * 100;
                 return (
                   <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', width: '30px' }}>
                     <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '100px' }}>
-                      <div style={{ width: '10px', height: `${hInc}%`, background: 'var(--primary)', borderRadius: '4px 4px 0 0' }} />
-                      <div style={{ width: '10px', height: `${hExp}%`, background: 'var(--danger)', borderRadius: '4px 4px 0 0' }} />
+                      <div style={{ width: '10px', height: `${hInc}%`, background: 'var(--primary)', borderRadius: '4px 4px 0 0', transition: 'height 1s ease' }} title={`存入: ${d.income}`} />
+                      <div style={{ width: '10px', height: `${hExp}%`, background: 'var(--danger)', borderRadius: '4px 4px 0 0', transition: 'height 1s ease' }} title={`花销: ${d.expense}`} />
                     </div>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{m}月</span>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{d.name}</span>
                   </div>
                 );
               })}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', marginTop: '16px', fontSize: '0.85rem' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', background: 'var(--primary)', borderRadius: '50%' }}/> 存入</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><div style={{ width: '10px', height: '10px', background: 'var(--danger)', borderRadius: '50%' }}/> 花销</span>
             </div>
           </div>
         </div>
