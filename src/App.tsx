@@ -40,102 +40,130 @@ const fireConfetti = (isSuper = false) => {
   animate();
 };
 
-// ================= 全局 CSS (极致高级浅色风) =================
+// ================= 全局 CSS (流动色彩星云) =================
 const injectGlobalStyles = () => {
   if (document.getElementById('ios-finance-styles')) return;
   const style = document.createElement('style');
   style.id = 'ios-finance-styles';
   style.innerHTML = `
     :root { 
-      /* 奶油白背景，高对比度碳灰字体 */
-      --bg: #f7f8fa; 
-      --card-bg: rgba(255, 255, 255, 0.75); 
-      --card-border: rgba(0, 0, 0, 0.04); 
-      --text-main: #1d1d1f; 
-      --text-muted: #86868b; 
+      /* 1. 底色不再是黑，而是深邃的蓝紫灰 */
+      --bg-base: #100e17; 
+      --card-bg: rgba(35, 32, 45, 0.6); 
+      --card-border: rgba(255, 255, 255, 0.1); 
+      --text-main: #ffffff; 
+      --text-muted: #a19bb2; 
       --success: #10b981; 
       --danger: #ef4444; 
-      --glass-blur: blur(24px); 
+      --glass-blur: blur(28px); 
       --radius-lg: 20px;
       --radius-md: 12px;
       
-      /* 默认晨雾紫 */
+      /* 默认极光紫 */
       --primary: #8b5cf6;
-      --glow-1: rgba(167, 139, 250, 0.4); 
-      --glow-2: rgba(251, 207, 232, 0.5);
       --grad: linear-gradient(135deg, #8b5cf6, #ec4899); 
+      --mesh-1: rgba(139, 92, 246, 0.7); /* 亮紫 */
+      --mesh-2: rgba(236, 72, 153, 0.6); /* 粉红 */
+      --mesh-3: rgba(56, 189, 248, 0.5); /* 亮蓝 */
     }
     
     [data-theme="blue"] { 
+      --bg-base: #09101a;
       --primary: #3b82f6; 
-      --glow-1: rgba(96, 165, 250, 0.4); 
-      --glow-2: rgba(167, 243, 208, 0.4); 
       --grad: linear-gradient(135deg, #3b82f6, #06b6d4); 
+      --mesh-1: rgba(59, 130, 246, 0.7); 
+      --mesh-2: rgba(6, 182, 212, 0.6); 
+      --mesh-3: rgba(139, 92, 246, 0.5); 
     }
+    
     [data-theme="green"] { 
+      --bg-base: #091411;
       --primary: #10b981; 
-      --glow-1: rgba(52, 211, 153, 0.4); 
-      --glow-2: rgba(253, 230, 138, 0.4); 
       --grad: linear-gradient(135deg, #10b981, #14b8a6); 
+      --mesh-1: rgba(16, 185, 129, 0.7); 
+      --mesh-2: rgba(20, 184, 166, 0.6); 
+      --mesh-3: rgba(250, 204, 21, 0.4); 
     }
 
     body { 
-      margin: 0; background-color: var(--bg); color: var(--text-main); 
+      margin: 0; background-color: var(--bg-base); color: var(--text-main); 
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif; 
       -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; 
-      transition: background-color 0.5s ease;
+      transition: background-color 0.6s ease;
     }
 
-    /* 浅色极光背景 */
+    /* 2. 巨大的流动弥散光斑 (Mesh Gradient) */
     body::before {
-      content: ''; position: fixed; inset: -20%; z-index: -1;
-      background-image: radial-gradient(circle at 20% 30%, var(--glow-1), transparent 50%), radial-gradient(circle at 80% 70%, var(--glow-2), transparent 50%);
-      filter: blur(100px); animation: auroraMove 20s ease-in-out infinite alternate; pointer-events: none;
+      content: ''; position: fixed; inset: -30%; z-index: -2;
+      background-image: 
+        radial-gradient(circle at 30% 30%, var(--mesh-1), transparent 45%),
+        radial-gradient(circle at 70% 70%, var(--mesh-2), transparent 45%),
+        radial-gradient(circle at 20% 80%, var(--mesh-3), transparent 45%);
+      filter: blur(90px); 
+      animation: liquidMove 25s ease-in-out infinite alternate; 
+      pointer-events: none;
     }
-    @keyframes auroraMove { 0% { transform: rotate(0deg) scale(1); } 100% { transform: rotate(10deg) scale(1.1); } }
+    
+    /* 再加一层微弱的网格纹理，增加极客质感 */
+    body::after {
+      content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(circle at center, black, transparent 80%);
+    }
+
+    @keyframes liquidMove { 
+      0% { transform: scale(1) rotate(0deg); } 
+      50% { transform: scale(1.1) rotate(15deg); } 
+      100% { transform: scale(1) rotate(-10deg); } 
+    }
 
     * { box-sizing: border-box; }
     
     .glass-card { 
       background: var(--card-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); 
       border: 1px solid var(--card-border); border-radius: var(--radius-lg); 
-      box-shadow: 0 4px 24px -6px rgba(0, 0, 0, 0.05), 0 2px 8px -4px rgba(0, 0, 0, 0.02); 
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); 
       transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
     }
-    .glass-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.08); }
+    .glass-card:hover { 
+      transform: translateY(-4px); 
+      background: rgba(50, 45, 65, 0.7);
+      box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5); 
+      border-color: rgba(255, 255, 255, 0.2);
+    }
     
     .glass-modal { 
-      background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); 
-      border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.15); 
+      background: rgba(25, 22, 35, 0.85); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); 
+      border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.8); 
     }
 
-    .btn-primary { background: var(--grad); color: white; border: none; border-radius: var(--radius-md); font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px var(--glow-1); }
+    .btn-primary { background: var(--grad); color: white; border: none; border-radius: var(--radius-md); font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 16px var(--mesh-1); }
     .btn-primary:active { transform: scale(0.96); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
     
-    .btn-glass { background: rgba(255, 255, 255, 0.6); color: var(--text-main); border: 1px solid rgba(0, 0, 0, 0.06); border-radius: var(--radius-md); font-weight: 500; cursor: pointer; transition: background 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
-    .btn-glass:hover { background: rgba(255, 255, 255, 0.9); }
+    .btn-glass { background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius-md); font-weight: 500; cursor: pointer; transition: background 0.2s; backdrop-filter: blur(10px); }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.2); }
     
-    input, select { background: rgba(255, 255, 255, 0.8) !important; border: 1px solid rgba(0, 0, 0, 0.08) !important; color: var(--text-main) !important; border-radius: var(--radius-md); padding: 12px 16px; font-size: 0.95rem; outline: none; font-family: inherit; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
-    input:focus, select:focus { border-color: var(--primary) !important; background: white !important; box-shadow: 0 0 0 3px var(--glow-1) !important; }
-    input::placeholder { color: #a1a1aa; }
+    input, select { background: rgba(0, 0, 0, 0.3) !important; border: 1px solid rgba(255, 255, 255, 0.15) !important; color: white !important; border-radius: var(--radius-md); padding: 12px 16px; font-size: 0.95rem; outline: none; font-family: inherit; backdrop-filter: blur(10px); }
+    input:focus, select:focus { border-color: var(--primary) !important; box-shadow: 0 0 0 2px var(--mesh-1) !important; }
+    input::placeholder { color: rgba(255,255,255,0.4); }
 
-    /* 极简分段控制器 (Tab) */
     .segmented-control {
-      display: flex; background: rgba(0, 0, 0, 0.04); padding: 4px; border-radius: 14px; position: relative;
+      display: flex; background: rgba(0, 0, 0, 0.3); padding: 4px; border-radius: 14px; position: relative; border: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(10px);
     }
     .segmented-btn {
       flex: 1; padding: 10px 0; text-align: center; font-size: 0.9rem; font-weight: 600; color: var(--text-muted);
       cursor: pointer; border-radius: 10px; transition: all 0.3s; z-index: 1; border: none; background: transparent;
     }
-    .segmented-btn.active { color: var(--text-main); background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .segmented-btn.active { color: white; background: rgba(255,255,255,0.15); box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
 
     .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
     
-    .fab-btn { position: fixed; bottom: 24px; right: 24px; width: 50px; height: 50px; border-radius: 25px; background: var(--grad); color: white; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px var(--glow-1); border: none; cursor: pointer; z-index: 900; transition: transform 0.2s; }
+    .fab-btn { position: fixed; bottom: 24px; right: 24px; width: 50px; height: 50px; border-radius: 25px; background: var(--grad); color: white; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 32px var(--mesh-1); border: none; cursor: pointer; z-index: 900; transition: transform 0.2s; }
     .fab-btn:active { transform: scale(0.9); }
 
-    ::-webkit-scrollbar { width: 4px; height: 4px; } ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 10px; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
     
     @media (max-width: 600px) {
       .header-container { flex-direction: column; align-items: flex-start !important; gap: 16px; }
@@ -151,7 +179,7 @@ const CircularProgress = ({ progress, size = 60, strokeWidth = 6, isDanger = fal
   return (
     <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
       <defs><linearGradient id={isDanger ? "gradD" : "gradN"}><stop offset="0%" stopColor={isDanger ? "#ef4444" : "var(--primary)"} /><stop offset="100%" stopColor={isDanger ? "#e11d48" : "#ec4899"} /></linearGradient></defs>
-      <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(0,0,0,0.06)" strokeWidth={strokeWidth} fill="none" />
+      <circle cx={size / 2} cy={size / 2} r={radius} stroke="rgba(255,255,255,0.1)" strokeWidth={strokeWidth} fill="none" />
       <circle cx={size / 2} cy={size / 2} r={radius} stroke={`url(#${isDanger ? 'gradD' : 'gradN'})`} strokeWidth={strokeWidth} fill="none" strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round" style={{ transition: 'stroke-dashoffset 1s ease-in-out' }} />
     </svg>
   );
@@ -332,9 +360,9 @@ export default function App() {
     { id: 'goals', label: '切换到存钱目标', icon: '🎯', action: () => setActiveTab('goals') },
     { id: 'budgets', label: '切换到预算与账单', icon: '🛒', action: () => setActiveTab('budgets') },
     { id: 'stats', label: '切换到数据统计', icon: '📊', action: () => setActiveTab('stats') },
-    { id: 'theme-purple', label: '主题：晨雾紫', icon: '🎨', action: () => saveSettings({ ...settings, themeColor: 'purple' }) },
-    { id: 'theme-blue', label: '主题：冰川蓝', icon: '🎨', action: () => saveSettings({ ...settings, themeColor: 'blue' }) },
-    { id: 'theme-green', label: '主题：薄荷绿', icon: '🎨', action: () => saveSettings({ ...settings, themeColor: 'green' }) },
+    { id: 'theme-purple', label: '主题：极光紫', icon: '🎨', action: () => saveSettings({ ...settings, themeColor: 'purple' }) },
+    { id: 'theme-blue', label: '主题：深海蓝', icon: '🎨', action: () => saveSettings({ ...settings, themeColor: 'blue' }) },
+    { id: 'theme-green', label: '主题：翡翠绿', icon: '🎨', action: () => saveSettings({ ...settings, themeColor: 'green' }) },
   ];
   const filteredCommands = commands.filter(c => c.label.includes(cmdQuery));
   const executeCommand = (cmd: any) => { cmd.action(); setIsCmdOpen(false); };
@@ -382,7 +410,7 @@ export default function App() {
       <header className="header-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h1 style={{ fontSize: '1.8rem', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>财务中心</h1>
-          <p style={{ color: 'var(--text-muted)', margin: '4px 0 0 0', fontSize: '0.9rem' }}>连续记账 {stats.streak} 天</p>
+          <p style={{ color: 'var(--text-muted)', margin: '4px 0 0 0', fontSize: '0.9rem', fontWeight: 500 }}>连续记账 {stats.streak} 天</p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button className="btn-glass" style={{ padding: '8px 12px', fontSize: '0.9rem' }} onClick={() => { setShowLedger(true); setSearchQuery(''); }}>📖 流水</button>
@@ -392,16 +420,16 @@ export default function App() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '16px' }}>
         <div className="glass-card" style={{ padding: '16px 20px' }}>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>我的总存款</p>
+          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600 }}>我的总存款</p>
           <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800, color: 'var(--primary)' }}>{formatMoney(totalSaved)}</h2>
         </div>
         <div className="glass-card" style={{ padding: '16px 20px' }}>
-          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>本月预算剩余</p>
+          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600 }}>本月预算剩余</p>
           <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800 }}>{formatMoney(totalBudgetLeft)}</h2>
         </div>
         <div className="glass-card" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>成就进度</p>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600 }}>成就进度</p>
             <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800 }}>{stats.unlockedAchievements.length} <span style={{fontSize:'0.9rem', color:'var(--text-muted)', fontWeight: 600}}>/ 4</span></h2>
           </div>
           <CircularProgress progress={(stats.unlockedAchievements.length / 4) * 100} size={44} />
@@ -427,7 +455,7 @@ export default function App() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                     <div>
                       <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700 }}>{goal.name}</h3>
-                      <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>📅 {getEstimatedDate(goal.targetAmount, goal.savedAmount, goal.saveAmount, goal.saveCycle)}</p>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>📅 {getEstimatedDate(goal.targetAmount, goal.savedAmount, goal.saveAmount, goal.saveCycle)}</p>
                     </div>
                     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <CircularProgress progress={progress} size={48} strokeWidth={5} />
@@ -436,10 +464,10 @@ export default function App() {
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                     <div>
-                      <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '2px', fontWeight: 500 }}>已存</p>
+                      <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '2px', fontWeight: 600 }}>已存</p>
                       <p style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{formatMoney(goal.savedAmount)}</p>
                     </div>
-                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>目标 {formatMoney(goal.targetAmount)}</p>
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>目标 {formatMoney(goal.targetAmount)}</p>
                   </div>
                 </div>
               );
@@ -463,10 +491,10 @@ export default function App() {
                 const isPaid = bill.lastPaidMonth === currentMonth;
                 const isDue = new Date().getDate() >= bill.dueDay && !isPaid;
                 return (
-                  <div key={bill.id} className="glass-card" style={{ padding: '16px', minWidth: '220px', opacity: isPaid ? 0.6 : 1 }}>
+                  <div key={bill.id} className="glass-card" style={{ padding: '16px', minWidth: '220px', opacity: isPaid ? 0.5 : 1 }}>
                     <h4 style={{ margin: '0 0 4px', fontSize: '1rem', fontWeight: 700 }}>{bill.name}</h4>
-                    <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>每月 {bill.dueDay} 号 · {formatMoney(bill.amount)}</p>
-                    <button className="btn-primary" disabled={isPaid} style={{ width: '100%', padding: '8px', fontSize: '0.85rem', background: isPaid ? '#d1d5db' : (isDue ? 'var(--danger)' : 'var(--grad)') }} onClick={() => handlePayBill(bill)}>
+                    <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>每月 {bill.dueDay} 号 · {formatMoney(bill.amount)}</p>
+                    <button className="btn-primary" disabled={isPaid} style={{ width: '100%', padding: '8px', fontSize: '0.85rem', background: isPaid ? 'rgba(255,255,255,0.1)' : (isDue ? 'var(--danger)' : 'var(--grad)') }} onClick={() => handlePayBill(bill)}>
                       {isPaid ? '本月已付' : (isDue ? '待缴费 (点击支付)' : '提前支付')}
                     </button>
                   </div>
@@ -493,7 +521,7 @@ export default function App() {
                       </div>
                       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <CircularProgress progress={p} size={44} strokeWidth={5} isDanger={over} />
-                        <span style={{ position: 'absolute', fontSize: '0.7rem', fontWeight: 800, color: over ? 'var(--danger)' : 'var(--text-main)' }}>{p.toFixed(0)}%</span>
+                        <span style={{ position: 'absolute', fontSize: '0.7rem', fontWeight: 800, color: over ? 'var(--danger)' : 'white' }}>{p.toFixed(0)}%</span>
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '8px' }}>
@@ -517,9 +545,9 @@ export default function App() {
             <h3 style={{ margin: '0 0 16px', fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 700 }}>近一年资金活跃度</h3>
             <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 10px)', gridAutoFlow: 'column', gap: '4px', width: 'max-content' }}>
               {heatmapData.map((d, i) => {
-                let bg = 'rgba(0,0,0,0.04)';
-                if (d.amount > 0 && d.amount <= 100) bg = 'rgba(139, 92, 246, 0.3)';
-                else if (d.amount > 100 && d.amount <= 500) bg = 'rgba(139, 92, 246, 0.6)';
+                let bg = 'rgba(255,255,255,0.05)';
+                if (d.amount > 0 && d.amount <= 100) bg = 'rgba(255, 255, 255, 0.2)';
+                else if (d.amount > 100 && d.amount <= 500) bg = 'rgba(255, 255, 255, 0.5)';
                 else if (d.amount > 500) bg = 'var(--primary)';
                 return <div key={i} title={`${d.date}: ${d.amount}元`} style={{ width: '10px', height: '10px', borderRadius: '2px', background: bg }} />;
               })}
@@ -528,14 +556,14 @@ export default function App() {
 
           <div className="glass-card" style={{ padding: '20px' }}>
             <h3 style={{ margin: '0 0 20px', fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 700 }}>近 6 个月收支趋势</h3>
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '120px', paddingBottom: '16px', borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '120px', paddingBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
               {chartData.map((d, i) => {
                 const hInc = (d.income / maxChartValue) * 100; const hExp = (d.expense / maxChartValue) * 100;
                 return (
                   <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', width: '24px' }}>
                     <div style={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: '80px' }}>
-                      <div style={{ width: '8px', height: `${hInc}%`, background: 'var(--primary)', borderRadius: '3px 3px 0 0' }} title={`存入: ${d.income}`} />
-                      <div style={{ width: '8px', height: `${hExp}%`, background: 'var(--danger)', borderRadius: '3px 3px 0 0' }} title={`花销: ${d.expense}`} />
+                      <div style={{ width: '8px', height: `${hInc}%`, background: 'var(--primary)', borderRadius: '3px 3px 0 0', boxShadow: '0 0 10px var(--primary)' }} title={`存入: ${d.income}`} />
+                      <div style={{ width: '8px', height: `${hExp}%`, background: 'var(--danger)', borderRadius: '3px 3px 0 0', boxShadow: '0 0 10px var(--danger)' }} title={`花销: ${d.expense}`} />
                     </div>
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>{d.name}</span>
                   </div>
@@ -555,9 +583,9 @@ export default function App() {
               ].map(ach => {
                 const unlocked = stats.unlockedAchievements.includes(ach.id);
                 return (
-                  <div key={ach.id} style={{ padding: '16px 12px', background: unlocked ? 'rgba(255,215,0,0.1)' : 'rgba(0,0,0,0.03)', borderRadius: '12px', border: unlocked ? '1px solid rgba(255,215,0,0.3)' : '1px solid transparent', textAlign: 'center', opacity: unlocked ? 1 : 0.6 }}>
+                  <div key={ach.id} style={{ padding: '16px 12px', background: unlocked ? 'rgba(255,215,0,0.1)' : 'rgba(255,255,255,0.03)', borderRadius: '12px', border: unlocked ? '1px solid rgba(255,215,0,0.3)' : '1px solid transparent', textAlign: 'center', opacity: unlocked ? 1 : 0.5 }}>
                     <div style={{ fontSize: '1.8rem', marginBottom: '8px', filter: unlocked ? 'none' : 'grayscale(100%)' }}>{ach.icon}</div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: unlocked ? '#b45309' : 'var(--text-muted)' }}>{ach.name}</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: unlocked ? '#fbbf24' : 'white' }}>{ach.name}</div>
                   </div>
                 );
               })}
@@ -570,12 +598,12 @@ export default function App() {
       <button className="fab-btn" onClick={() => { setIsCmdOpen(true); setCmdQuery(''); setCmdSelectedIndex(0); }}>✨</button>
 
       {isCmdOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 9999 }} onClick={() => setIsCmdOpen(false)}>
-          <div style={{ width: '100%', maxWidth: '500px', background: 'rgba(255, 255, 255, 0.95)', borderTopLeftRadius: '24px', borderTopRightRadius: '24px', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', maxHeight: '60vh', boxShadow: '0 -10px 40px rgba(0,0,0,0.1)' }} onClick={e => e.stopPropagation()}>
-            <input style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(0,0,0,0.05)', padding: '20px', fontSize: '1rem', borderRadius: 0 }} placeholder="搜索指令..." value={cmdQuery} onChange={e => setCmdQuery(e.target.value)} autoFocus />
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 9999 }} onClick={() => setIsCmdOpen(false)}>
+          <div style={{ width: '100%', maxWidth: '500px', background: 'rgba(30, 27, 40, 0.95)', borderTopLeftRadius: '24px', borderTopRightRadius: '24px', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', flexDirection: 'column', maxHeight: '60vh', boxShadow: '0 -10px 40px rgba(0,0,0,0.5)' }} onClick={e => e.stopPropagation()}>
+            <input style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '20px', fontSize: '1rem', borderRadius: 0 }} placeholder="搜索指令..." value={cmdQuery} onChange={e => setCmdQuery(e.target.value)} autoFocus />
             <div style={{ overflowY: 'auto', padding: '10px' }}>
               {filteredCommands.map((cmd, idx) => (
-                <div key={cmd.id} style={{ padding: '12px 16px', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px', color: idx === cmdSelectedIndex ? 'var(--text-main)' : 'var(--text-muted)', background: idx === cmdSelectedIndex ? 'rgba(0,0,0,0.04)' : 'transparent', fontWeight: 600 }} onClick={() => executeCommand(cmd)}>
+                <div key={cmd.id} style={{ padding: '12px 16px', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px', color: idx === cmdSelectedIndex ? 'white' : 'var(--text-muted)', background: idx === cmdSelectedIndex ? 'rgba(255,255,255,0.1)' : 'transparent', fontWeight: 600 }} onClick={() => executeCommand(cmd)}>
                   <span>{cmd.icon}</span> <span>{cmd.label}</span>
                 </div>
               ))}
@@ -585,9 +613,9 @@ export default function App() {
       )}
 
       {activeGoal && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '20px', borderBottom: '1px solid rgba(0,0,0,0.05)', display: 'flex', justifyContent: 'space-between' }}>
-            <button onClick={() => setActiveGoalId(null)} style={{ background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '1rem', cursor: 'pointer', fontWeight: 600 }}>← 返回</button>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg-base)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between' }}>
+            <button onClick={() => setActiveGoalId(null)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1rem', cursor: 'pointer', fontWeight: 600 }}>← 返回</button>
             <button onClick={() => handleDeleteGoal(activeGoal.id)} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>删除目标</button>
           </div>
           <div style={{ padding: '30px 20px', textAlign: 'center', flex: 1, overflowY: 'auto' }}>
@@ -611,7 +639,7 @@ export default function App() {
       )}
 
       {actionModal?.isOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '90%', maxWidth: '320px', padding: '24px', borderRadius: '24px' }}>
             <h3 style={{ margin: '0 0 16px', textAlign: 'center', fontSize: '1.1rem', fontWeight: 700 }}>{actionModal.type === 'goal' ? (actionModal.mode === 'add' ? '💰 存入金额' : '💸 扣减金额') : (actionModal.mode === 'add' ? '🛒 记一笔花销' : '↩️ 退款')}</h3>
             <input type="number" style={{ width: '100%', marginBottom: '12px', fontSize: '1.5rem', textAlign: 'center', fontWeight: 700 }} value={actionAmount} onChange={e => setActionAmount(e.target.value)} autoFocus placeholder="0.00" />
@@ -625,7 +653,7 @@ export default function App() {
       )}
 
       {isAddGoalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '24px', borderRadius: '24px' }}>
             <h3 style={{ margin: '0 0 16px', fontWeight: 700 }}>新建存钱目标</h3>
             <input style={{ width: '100%', marginBottom: '12px' }} placeholder="名称" value={goalForm.name} onChange={e => setGoalForm({ ...goalForm, name: e.target.value })} />
@@ -643,7 +671,7 @@ export default function App() {
       )}
 
       {isAddBudgetOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '24px', borderRadius: '24px' }}>
             <h3 style={{ margin: '0 0 16px', fontWeight: 700 }}>新建日常预算</h3>
             <input style={{ width: '100%', marginBottom: '12px' }} placeholder="分类 (如: 餐饮)" value={budgetForm.category} onChange={e => setBudgetForm({ ...budgetForm, category: e.target.value })} />
@@ -657,7 +685,7 @@ export default function App() {
       )}
 
       {isAddBillOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '24px', borderRadius: '24px' }}>
             <h3 style={{ margin: '0 0 16px', fontWeight: 700 }}>添加固定账单</h3>
             <input style={{ width: '100%', marginBottom: '12px' }} placeholder="名称 (如: 房租)" value={billForm.name} onChange={e => setBillForm({ ...billForm, name: e.target.value })} />
@@ -674,26 +702,26 @@ export default function App() {
       )}
 
       {showSettings && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)', display: 'flex', justifyContent: 'flex-end', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(10px)', display: 'flex', justifyContent: 'flex-end', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '100%', maxWidth: '360px', height: '100%', padding: '24px', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>⚙️ 设置</h2>
-              <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+              <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
-                <h3 style={{ fontSize: '0.85rem', marginBottom: '8px', color: 'var(--text-muted)', fontWeight: 700 }}>主题光晕</h3>
+                <h3 style={{ fontSize: '0.85rem', marginBottom: '8px', color: 'var(--text-muted)', fontWeight: 700 }}>色彩主题</h3>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  {[{ id: 'purple', name: '晨雾紫' }, { id: 'blue', name: '冰川蓝' }, { id: 'green', name: '薄荷绿' }].map(t => (
-                    <button key={t.id} onClick={() => saveSettings({ ...settings, themeColor: t.id as any })} style={{ flex: 1, padding: '10px 4px', borderRadius: '10px', cursor: 'pointer', border: settings.themeColor === t.id ? '2px solid var(--primary)' : '1px solid rgba(0,0,0,0.06)', background: settings.themeColor === t.id ? 'white' : 'transparent', color: 'var(--text-main)', fontSize: '0.8rem', fontWeight: 600 }}>{t.name}</button>
+                  {[{ id: 'purple', name: '极光紫' }, { id: 'blue', name: '深海蓝' }, { id: 'green', name: '翡翠绿' }].map(t => (
+                    <button key={t.id} onClick={() => saveSettings({ ...settings, themeColor: t.id as any })} style={{ flex: 1, padding: '10px 4px', borderRadius: '10px', cursor: 'pointer', border: settings.themeColor === t.id ? '1px solid var(--primary)' : '1px solid rgba(255,255,255,0.1)', background: settings.themeColor === t.id ? 'rgba(255,255,255,0.1)' : 'transparent', color: 'white', fontSize: '0.8rem', fontWeight: 600 }}>{t.name}</button>
                   ))}
                 </div>
               </div>
 
               <div>
                 <h3 style={{ fontSize: '0.85rem', marginBottom: '8px', color: 'var(--text-muted)', fontWeight: 700 }}>偏好设置</h3>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                   <span style={{ fontSize: '0.9rem', fontWeight: 500 }}>隐藏金额 (隐私)</span>
                   <input type="checkbox" checked={settings.hideAmounts} onChange={e => saveSettings({ ...settings, hideAmounts: e.target.checked })} style={{ width: '18px', height: '18px' }} />
                 </div>
@@ -703,7 +731,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div style={{ marginTop: '10px', paddingTop: '20px', borderTop: '1px solid rgba(0,0,0,0.06)' }}>
+              <div style={{ marginTop: '10px', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
                 <h3 style={{ fontSize: '0.85rem', marginBottom: '8px', color: 'var(--danger)', fontWeight: 700 }}>数据管理</h3>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button className="btn-glass" style={{ flex: 1, padding: '10px', fontSize: '0.85rem' }} onClick={exportData}>📤 备份</button>
@@ -717,18 +745,18 @@ export default function App() {
       )}
 
       {showLedger && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div className="glass-modal" style={{ width: '95%', maxWidth: '460px', maxHeight: '80vh', borderRadius: '24px', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(0,0,0,0.06)', display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between' }}>
               <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>📖 全局流水</h2>
-              <button onClick={() => setShowLedger(false)} style={{ background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+              <button onClick={() => setShowLedger(false)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
             <div style={{ padding: '12px 20px 0' }}>
               <input type="text" placeholder="🔍 搜索流水..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} style={{ width: '100%', padding: '10px', borderRadius: '10px', fontSize: '0.85rem' }} />
             </div>
             <div style={{ padding: '16px 20px', overflowY: 'auto', flex: 1 }}>
               {filteredTxs.length === 0 ? <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>暂无记录</p> : filteredTxs.map(tx => (
-                <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid rgba(0,0,0,0.04)' }}>
+                <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>{tx.type === 'goal' ? '🎯 ' : '🛒 '}{tx.name}</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 500 }}>{new Date(tx.date).toLocaleString()}</div>
