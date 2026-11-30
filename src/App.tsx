@@ -23,7 +23,14 @@ interface AppSettings {
   hideAmounts: boolean;
   animations: boolean;
   confirmDelete: boolean;
-  aiApiKey: string; // 新增：AI Key
+  aiApiKey: string;
+}
+
+// 聊天消息类型
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'model';
+  text: string;
 }
 
 // ================= iOS 高级质感全局 CSS =================
@@ -111,7 +118,10 @@ const injectGlobalStyles = () => {
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
     
-    @keyframes aiTyping { from { opacity: 0.5; } to { opacity: 1; } }
+    @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .animate-pop-in { animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    
+    @keyframes aiTyping { from { opacity: 0.3; } to { opacity: 1; } }
     .ai-typing { animation: aiTyping 1s infinite alternate; }
   `;
   document.head.appendChild(style);
@@ -156,7 +166,6 @@ export default function App() {
   // 弹窗状态
   const [showSettings, setShowSettings] = useState(false);
   const [showLedger, setShowLedger] = useState(false);
-  const [showAiModal, setShowAiModal] = useState(false); // AI 弹窗
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
   const [depositGoalId, setDepositGoalId] = useState<string | null>(null);
@@ -167,9 +176,12 @@ export default function App() {
   const [formData, setFormData] = useState({ name: '', target: '', monthly: '' });
   const [editForm, setEditForm] = useState({ target: '', monthly: '' });
 
-  // AI 状态
-  const [aiAdvice, setAiAdvice] = useState('');
-  const [isAiLoading, setIsAiLoading] = useState(false);
+  // ====== AI 聊天状态 ======
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [isAiReplying, setIsAiReplying] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -183,6 +195,13 @@ export default function App() {
     load('ios_finance_tx', setTransactions, []);
     load('ios_finance_settings', setSettings, { currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, aiApiKey: '' });
   }, []);
+
+  // 自动滚动到聊天底部
+  useEffect(() => {
+    if (isChatOpen) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [chatMessages, isChatOpen, isAiReplying]);
 
   const saveGoals = (newGoals: Goal[]) => { setGoals(newGoals); localStorage.setItem('ios_finance_goals', JSON.stringify(newGoals)); };
   const saveTx = (newTx: Transaction[]) => { setTransactions(newTx); localStorage.setItem('ios_finance_tx', JSON.stringify(newTx)); };
@@ -254,53 +273,61 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // ================= AI 核心逻辑 =================
-  const generateAiAdvice = async () => {
+  // ================= AI 聊天核心逻辑 =================
+  const sendMessage = async (text: string) => {
+    if (!text.trim()) return;
+
     if (!settings.aiApiKey) {
       alert('请先在右上角【设置】中填入你的 Gemini API Key！');
       setShowSettings(true);
       return;
     }
-    
-    setIsAiLoading(true);
-    setAiAdvice('');
 
-    // 构建给 AI 的数据
+    const userMsg: ChatMessage = { id: Date.now().toString(), role: 'user', text };
+    const newMessages = [...chatMessages, userMsg];
+    setChatMessages(newMessages);
+    setChatInput('');
+    setIsAiReplying(true);
+
+    // 构建当前财务上下文
     const totalSaved = goals.reduce((acc, g) => acc + g.savedAmount, 0);
     const goalsSummary = goals.map(g => `${g.name}(已存${g.savedAmount}/目标${g.targetAmount}，每月存${g.monthlySave})`).join('； ');
-    
-    const prompt = `你是一个极简、专业且温和的财务顾问。以下是我的财务目标情况：总存款 ${totalSaved} 元；目标列表：${goalsSummary || '暂无具体目标'}。
-    请用一段话（100字以内）评价我目前的财务状态，并给出最实际的一条理财建议。要求语言有激励性、现代感，直接输出建议内容，不要废话。`;
+    const contextPrompt = `[系统提示：你是极简、专业且温和的财务顾问。以下是我的实时财务数据：总存款 ${totalSaved} 元；目标列表：${goalsSummary || '暂无'}。请结合这些真实数据回答我的问题，字数控制在 150 字以内，语言要自然有温度。]`;
+
+    // 将历史记录转换成 Gemini 的格式，并在第一句话注入系统提示
+    const contents = newMessages.map((msg, idx) => ({
+      role: msg.role === 'user' ? 'user' : 'model',
+      parts: [{ text: idx === 0 ? `${contextPrompt}\n用户说：${msg.text}` : msg.text }]
+    }));
 
     try {
-      // 调用 Gemini API
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${settings.aiApiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: contents,
           generationConfig: { temperature: 0.7, maxOutputTokens: 300 }
         })
       });
 
       const data = await response.json();
-      
-      if (data.error) {
-        throw new Error(data.error.message || 'API调用失败，请检查Key是否正确。');
-      }
+      if (data.error) throw new Error(data.error.message || 'API调用失败');
 
       const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text;
       if (aiText) {
-        setAiAdvice(aiText);
+        setChatMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', text: aiText.trim() }]);
       } else {
-        setAiAdvice('AI 正在沉思，请稍后再试。');
+        throw new Error('AI 没有返回内容');
       }
     } catch (error: any) {
-      console.error(error);
-      setAiAdvice(`❌ 调用失败：${error.message || '网络错误'}`);
+      setChatMessages(prev => [...prev, { id: Date.now().toString(), role: 'model', text: `❌ 出错啦：${error.message}` }]);
     } finally {
-      setIsAiLoading(false);
+      setIsAiReplying(false);
     }
+  };
+
+  const handleQuickAsk = (prompt: string) => {
+    sendMessage(prompt);
   };
 
   const activeGoal = goals.find(g => g.id === activeGoalId);
@@ -315,16 +342,12 @@ export default function App() {
           <p style={{ color: 'var(--text-muted)', margin: '8px 0 0 0', fontSize: '1rem' }}>极简 · 优雅 · AI 赋能</p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          {/* AI 按钮 */}
-          <button className="btn-primary" style={{ padding: '10px 16px', background: 'linear-gradient(135deg, #8b5cf6, #ec4899)' }} onClick={() => setShowAiModal(true)}>
-            🤖 AI 顾问
-          </button>
           <button className="btn-glass" style={{ padding: '10px 16px' }} onClick={() => setShowLedger(true)}>📖 总流水</button>
           <button className="btn-glass" style={{ padding: '10px', width: '44px' }} onClick={() => saveSettings({ ...settings, hideAmounts: !settings.hideAmounts })}>
             {settings.hideAmounts ? '🙈' : '👁️'}
           </button>
           <button className="btn-glass" style={{ padding: '10px', width: '44px' }} onClick={() => setShowSettings(true)}>⚙️</button>
-          <button className="btn-glass" style={{ padding: '10px 20px' }} onClick={() => setIsAddModalOpen(true)}>+ 新建目标</button>
+          <button className="btn-primary" style={{ padding: '10px 20px' }} onClick={() => setIsAddModalOpen(true)}>+ 新建目标</button>
         </div>
       </header>
 
@@ -363,35 +386,113 @@ export default function App() {
         })}
       </div>
 
-      {/* ================= AI 弹窗 ================= */}
-      {showAiModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
-          <div className="glass-modal" style={{ width: '90%', maxWidth: '500px', padding: '32px', borderRadius: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
-              <h2 style={{ margin: 0, background: 'linear-gradient(to right, #a855f7, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', fontSize: '1.5rem', fontWeight: 800 }}>
-                🤖 AI 财务顾问
-              </h2>
-              <button onClick={() => setShowAiModal(false)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1.5rem', cursor: 'pointer' }}>✕</button>
-            </div>
-            
-            <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: '16px', padding: '20px', minHeight: '150px', border: '1px solid rgba(255,255,255,0.05)', marginBottom: '24px', fontSize: '1rem', lineHeight: '1.6', color: '#e5e7eb' }}>
-              {isAiLoading ? (
-                <div className="ai-typing" style={{ color: 'var(--primary)' }}>🧠 正在分析你的资产状况，思考理财建议...</div>
-              ) : aiAdvice ? (
-                <div>{aiAdvice}</div>
-              ) : (
-                <div style={{ color: 'var(--text-muted)' }}>点击下方按钮，让 AI 帮你审视目前的财务目标，并给出专属建议。</div>
-              )}
-            </div>
+      {goals.length === 0 && (
+        <div style={{ textAlign: 'center', padding: '100px 20px', color: 'var(--text-muted)' }}>
+          <p style={{ fontSize: '3rem', marginBottom: '20px' }}>💎</p>
+          <p>还没有目标，点击右上角新建一个吧</p>
+        </div>
+      )}
 
-            <button 
-              className="btn-primary" 
-              onClick={generateAiAdvice} 
-              disabled={isAiLoading}
-              style={{ width: '100%', padding: '14px', fontSize: '1rem', background: 'linear-gradient(135deg, #a855f7, #ec4899)' }}
+      {/* ================= 悬浮 AI 聊天室 ================= */}
+      {/* 悬浮按钮 */}
+      {!isChatOpen && (
+        <button
+          onClick={() => setIsChatOpen(true)}
+          className="animate-pop-in"
+          style={{
+            position: 'fixed', bottom: '30px', right: '30px', zIndex: 999,
+            width: '60px', height: '60px', borderRadius: '30px',
+            background: 'linear-gradient(135deg, #a855f7, #ec4899)',
+            border: 'none', color: 'white', fontSize: '1.8rem',
+            boxShadow: '0 10px 25px -5px rgba(236, 72, 153, 0.5)',
+            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
+          }}
+        >
+          🤖
+        </button>
+      )}
+
+      {/* 聊天窗口 */}
+      {isChatOpen && (
+        <div 
+          className="glass-modal animate-slide-up"
+          style={{
+            position: 'fixed', bottom: '30px', right: '30px', zIndex: 1000,
+            width: '360px', height: '550px', maxHeight: '80vh',
+            display: 'flex', flexDirection: 'column', borderRadius: '24px',
+            overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.8)'
+          }}
+        >
+          {/* 聊天头部 */}
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--card-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '1.2rem' }}>🤖</span>
+              <span style={{ fontWeight: 600 }}>AI 财务顾问</span>
+            </div>
+            <button onClick={() => setIsChatOpen(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.2rem' }}>✕</button>
+          </div>
+
+          {/* 聊天记录区 */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {chatMessages.length === 0 && (
+              <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '20px' }}>
+                <p>你好！我是你的专属 AI 财务顾问。</p>
+                <p style={{ fontSize: '0.9rem' }}>我已经读取了你的目标数据，你可以问我：</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', marginTop: '16px' }}>
+                  <button onClick={() => handleQuickAsk('帮我分析下目前的理财进度，给点建议。')} className="btn-glass" style={{ padding: '8px 12px', fontSize: '0.85rem' }}>分析我的进度</button>
+                  <button onClick={() => handleQuickAsk('我想早点买下目标里的东西，有什么建议？')} className="btn-glass" style={{ padding: '8px 12px', fontSize: '0.85rem' }}>如何加速存钱</button>
+                  <button onClick={() => handleQuickAsk('帮我算算，如果每个月少存一点，会有什么影响？')} className="btn-glass" style={{ padding: '8px 12px', fontSize: '0.85rem' }}>调整存款计划</button>
+                </div>
+              </div>
+            )}
+            
+            {chatMessages.map((msg) => (
+              <div key={msg.id} style={{ display: 'flex', justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
+                <div style={{
+                  maxWidth: '85%', padding: '12px 16px', borderRadius: '16px', fontSize: '0.95rem', lineHeight: '1.5',
+                  background: msg.role === 'user' ? 'var(--primary)' : 'rgba(255,255,255,0.08)',
+                  color: 'white',
+                  borderBottomRightRadius: msg.role === 'user' ? '4px' : '16px',
+                  borderBottomLeftRadius: msg.role === 'model' ? '4px' : '16px',
+                }}>
+                  {msg.text}
+                </div>
+              </div>
+            ))}
+            
+            {isAiReplying && (
+              <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                <div className="ai-typing" style={{ padding: '12px 16px', borderRadius: '16px', background: 'rgba(255,255,255,0.08)', fontSize: '0.95rem', color: 'var(--text-muted)' }}>
+                  思考中...
+                </div>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* 输入区 */}
+          <div style={{ padding: '16px', borderTop: '1px solid var(--card-border)', background: 'rgba(0,0,0,0.2)' }}>
+            <form 
+              onSubmit={(e) => { e.preventDefault(); sendMessage(chatInput); }}
+              style={{ display: 'flex', gap: '8px' }}
             >
-              {isAiLoading ? '生成中...' : '✨ 生成专属诊断'}
-            </button>
+              <input 
+                type="text" 
+                placeholder="问我任何理财问题..." 
+                value={chatInput} 
+                onChange={e => setChatInput(e.target.value)}
+                disabled={isAiReplying}
+                style={{ flex: 1, padding: '12px', fontSize: '0.95rem', borderRadius: '20px' }}
+              />
+              <button 
+                type="submit" 
+                className="btn-primary" 
+                disabled={!chatInput.trim() || isAiReplying}
+                style={{ width: '44px', height: '44px', borderRadius: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
+              >
+                ↑
+              </button>
+            </form>
           </div>
         </div>
       )}
@@ -453,7 +554,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 设置（包含了 AI Key） ================= */}
+      {/* ================= 设置 ================= */}
       {showSettings && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', justifyContent: 'flex-end', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '100%', maxWidth: '400px', height: '100%', padding: '32px', overflowY: 'auto' }}>
@@ -499,7 +600,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 总流水弹窗 ================= */}
+      {/* ================= 总流水 ================= */}
       {showLedger && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '500px', maxHeight: '80vh', borderRadius: '24px', display: 'flex', flexDirection: 'column' }}>
@@ -524,7 +625,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 新建目标弹窗 ================= */}
+      {/* ================= 新建目标 ================= */}
       {isAddModalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '32px', borderRadius: '24px' }}>
@@ -540,7 +641,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 存入/扣减弹窗 ================= */}
+      {/* ================= 存入/扣减 ================= */}
       {depositGoalId && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '320px', padding: '32px', borderRadius: '24px' }}>
