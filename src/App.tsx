@@ -131,7 +131,6 @@ const getEstimatedDate = (target: number, saved: number, amount: number, cycle: 
   return `预计 ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
 };
 
-// 格式化图表上的短数字 (如：1200 -> 1.2k)
 const formatShortNumber = (num: number) => {
   if (num >= 10000) return (num / 10000).toFixed(1) + 'w';
   if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
@@ -272,11 +271,23 @@ export default function App() {
   const chartData = getChartData();
   const maxChartValue = Math.max(...chartData.map(d => Math.max(d.income, d.expense)), 1000);
 
+  // ================= 核心计算：今日可用额度 =================
+  const totalSaved = goals.reduce((s, g) => s + g.savedAmount, 0);
+  const totalBudgetLimit = budgets.reduce((s, b) => s + b.limit, 0);
+  const totalBudgetSpent = budgets.reduce((s, b) => s + b.spent, 0);
+  const totalBudgetLeft = totalBudgetLimit - totalBudgetSpent;
+
+  const today = new Date();
+  const currentDay = today.getDate();
+  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const remainingDays = daysInMonth - currentDay + 1; // 包含今天
+
+  // 避免除以 0，如果剩余预算为负，设为 0
+  const dailyAvailable = totalBudgetLeft > 0 ? Math.floor(totalBudgetLeft / remainingDays) : 0;
+  // =======================================================
+
   const activeGoal = goals.find(g => g.id === activeGoalId);
   const filteredTxs = transactions.filter(tx => tx.name.toLowerCase().includes(searchQuery.toLowerCase()));
-
-  const totalSaved = goals.reduce((s, g) => s + g.savedAmount, 0);
-  const totalBudgetLeft = budgets.reduce((s, b) => s + (b.limit - b.spent), 0);
 
   return (
     <div style={{ minHeight: '100vh', padding: '30px 20px', maxWidth: '860px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -292,7 +303,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* 数据概览 */}
+      {/* 数据概览看板 */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
         <div className="glass-card" style={{ padding: '16px 20px' }}>
           <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '6px', fontWeight: 600 }}>我的总存款</p>
@@ -301,6 +312,17 @@ export default function App() {
         <div className="glass-card" style={{ padding: '16px 20px' }}>
           <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '6px', fontWeight: 600 }}>本月预算剩余</p>
           <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800 }}>{formatMoney(totalBudgetLeft)}</h2>
+        </div>
+        
+        {/* 新增：今日可用额度 */}
+        <div className="glass-card" style={{ padding: '16px 20px', border: '1px solid rgba(14, 165, 233, 0.3)', background: 'rgba(255, 255, 255, 0.8)' }}>
+          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '6px', fontWeight: 600 }}>今日可用额度</p>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+            <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800, color: totalBudgetLeft <= 0 ? 'var(--danger)' : 'var(--success)' }}>
+              {totalBudgetLeft <= 0 ? '已超支' : formatMoney(dailyAvailable)}
+            </h2>
+            {totalBudgetLeft > 0 && <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>/ 剩 {remainingDays} 天</span>}
+          </div>
         </div>
       </div>
 
