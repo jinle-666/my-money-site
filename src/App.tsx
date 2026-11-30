@@ -131,6 +131,13 @@ const getEstimatedDate = (target: number, saved: number, amount: number, cycle: 
   return `预计 ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
 };
 
+// 格式化图表上的短数字 (如：1200 -> 1.2k)
+const formatShortNumber = (num: number) => {
+  if (num >= 10000) return (num / 10000).toFixed(1) + 'w';
+  if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+  return num.toString();
+};
+
 // ================= 主应用 =================
 export default function App() {
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -405,20 +412,44 @@ export default function App() {
       {activeTab === 'stats' && (
         <div className="glass-card" style={{ padding: '24px' }}>
           <h3 style={{ margin: '0 0 24px', fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 700 }}>近 6 个月收支趋势</h3>
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '150px', paddingBottom: '16px', borderBottom: '1px solid rgba(14, 165, 233, 0.15)' }}>
+          
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', height: '180px', paddingBottom: '16px', borderBottom: '1px solid rgba(14, 165, 233, 0.15)' }}>
             {chartData.map((d, i) => {
-              const hInc = (d.income / maxChartValue) * 100; const hExp = (d.expense / maxChartValue) * 100;
+              const hInc = (d.income / maxChartValue) * 100; 
+              const hExp = (d.expense / maxChartValue) * 100;
               return (
-                <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', width: '30px' }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '100px' }}>
-                    <div style={{ width: '10px', height: `${hInc}%`, background: 'var(--primary)', borderRadius: '4px 4px 0 0' }} title={`存入: ${d.income}`} />
-                    <div style={{ width: '10px', height: `${hExp}%`, background: 'var(--danger)', borderRadius: '4px 4px 0 0' }} title={`花销: ${d.expense}`} />
+                <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', width: '40px' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '120px' }}>
+                    {/* 收入柱 */}
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%', width: '12px' }}>
+                      {d.income > 0 && <span style={{ fontSize: '0.65rem', color: 'var(--primary)', marginBottom: '4px', fontWeight: 600 }}>{formatShortNumber(d.income)}</span>}
+                      <div style={{ width: '100%', height: `${hInc}%`, background: 'var(--primary)', borderRadius: '4px 4px 0 0', minHeight: d.income > 0 ? '4px' : '0' }} title={`存入: ${d.income}`} />
+                    </div>
+                    {/* 支出柱 */}
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', height: '100%', width: '12px' }}>
+                      {d.expense > 0 && <span style={{ fontSize: '0.65rem', color: 'var(--danger)', marginBottom: '4px', fontWeight: 600 }}>{formatShortNumber(d.expense)}</span>}
+                      <div style={{ width: '100%', height: `${hExp}%`, background: 'var(--danger)', borderRadius: '4px 4px 0 0', minHeight: d.expense > 0 ? '4px' : '0' }} title={`花销: ${d.expense}`} />
+                    </div>
                   </div>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>{d.name}</span>
                 </div>
               );
             })}
           </div>
+
+          {/* 数据详情列表 */}
+          <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {chartData.map((d, i) => (
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: 'rgba(255,255,255,0.5)', borderRadius: '10px' }}>
+                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{d.name}</span>
+                <div style={{ display: 'flex', gap: '24px', fontSize: '0.9rem', fontWeight: 600 }}>
+                  <span style={{ color: 'var(--primary)' }}>存入: {formatMoney(d.income)}</span>
+                  <span style={{ color: 'var(--danger)' }}>花销: {formatMoney(d.expense)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
         </div>
       )}
 
