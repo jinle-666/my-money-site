@@ -6,7 +6,8 @@ interface Goal {
   name: string;
   targetAmount: number;
   savedAmount: number;
-  monthlySave: number;
+  saveCycle: 'daily' | 'weekly' | 'monthly'; // 新增：存款周期
+  saveAmount: number; // 改为：每个周期计划存多少
   createdAt: number;
 }
 
@@ -35,6 +36,7 @@ interface AppSettings {
   animations: boolean;
   confirmDelete: boolean;
   themeColor: ThemeColor;
+  budgetResetDay: number; // 新增：预算每月重置日 (1-28)
 }
 
 // ================= 炫酷撒花特效系统 =================
@@ -55,15 +57,10 @@ const fireConfetti = (isSuper = false) => {
 
   for (let i = 0; i < count; i++) {
     particles.push({
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2,
-      vx: (Math.random() - 0.5) * (isSuper ? 20 : 12),
-      vy: (Math.random() - 0.5) * (isSuper ? 20 : 12) - 5,
-      size: Math.random() * 8 + 4,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      life: 1,
-      rotation: Math.random() * 360,
-      rotSpeed: (Math.random() - 0.5) * 10
+      x: window.innerWidth / 2, y: window.innerHeight / 2,
+      vx: (Math.random() - 0.5) * (isSuper ? 20 : 12), vy: (Math.random() - 0.5) * (isSuper ? 20 : 12) - 5,
+      size: Math.random() * 8 + 4, color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1, rotation: Math.random() * 360, rotSpeed: (Math.random() - 0.5) * 10
     });
   }
 
@@ -74,10 +71,8 @@ const fireConfetti = (isSuper = false) => {
       p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life -= 0.015; p.rotation += p.rotSpeed;
       if (p.life > 0) {
         active = true;
-        ctx.save();
-        ctx.translate(p.x, p.y); ctx.rotate(p.rotation * Math.PI / 180);
-        ctx.globalAlpha = p.life;
-        ctx.fillStyle = p.color;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rotation * Math.PI / 180);
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
         ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
         ctx.restore();
       }
@@ -107,27 +102,9 @@ const injectGlobalStyles = () => {
       --radius-lg: 24px;
     }
 
-    /* 赛博蓝主题 */
-    [data-theme="blue"] {
-      --primary: #3b82f6;
-      --bg-glow-1: rgba(59, 130, 246, 0.15);
-      --bg-glow-2: rgba(6, 182, 212, 0.1);
-      --grad: linear-gradient(135deg, #3b82f6, #06b6d4);
-    }
-    /* 暗夜紫主题 (默认) */
-    [data-theme="purple"] {
-      --primary: #6366f1;
-      --bg-glow-1: rgba(79, 70, 229, 0.15);
-      --bg-glow-2: rgba(236, 72, 153, 0.1);
-      --grad: linear-gradient(135deg, #6366f1, #ec4899);
-    }
-    /* 翡翠绿主题 */
-    [data-theme="green"] {
-      --primary: #10b981;
-      --bg-glow-1: rgba(16, 185, 129, 0.15);
-      --bg-glow-2: rgba(20, 184, 166, 0.1);
-      --grad: linear-gradient(135deg, #10b981, #14b8a6);
-    }
+    [data-theme="blue"] { --primary: #3b82f6; --bg-glow-1: rgba(59, 130, 246, 0.15); --bg-glow-2: rgba(6, 182, 212, 0.1); --grad: linear-gradient(135deg, #3b82f6, #06b6d4); }
+    [data-theme="purple"] { --primary: #6366f1; --bg-glow-1: rgba(79, 70, 229, 0.15); --bg-glow-2: rgba(236, 72, 153, 0.1); --grad: linear-gradient(135deg, #6366f1, #ec4899); }
+    [data-theme="green"] { --primary: #10b981; --bg-glow-1: rgba(16, 185, 129, 0.15); --bg-glow-2: rgba(20, 184, 166, 0.1); --grad: linear-gradient(135deg, #10b981, #14b8a6); }
 
     body {
       margin: 0; background-color: var(--bg); color: var(--text-main);
@@ -137,8 +114,7 @@ const injectGlobalStyles = () => {
 
     body::before {
       content: ''; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1;
-      background: radial-gradient(circle at 15% 50%, var(--bg-glow-1), transparent 40%),
-                  radial-gradient(circle at 85% 30%, var(--bg-glow-2), transparent 40%);
+      background: radial-gradient(circle at 15% 50%, var(--bg-glow-1), transparent 40%), radial-gradient(circle at 85% 30%, var(--bg-glow-2), transparent 40%);
       filter: blur(80px); pointer-events: none; transition: background 0.5s ease;
     }
 
@@ -149,35 +125,21 @@ const injectGlobalStyles = () => {
       border: 1px solid var(--card-border); border-radius: var(--radius-lg);
       box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
-
-    .glass-card:hover {
-      background: var(--card-hover); border-color: rgba(255, 255, 255, 0.15);
-      transform: translateY(-4px); box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
-    }
-
-    .glass-modal {
-      background: rgba(25, 25, 30, 0.85); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
-      border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
-    }
-
-    .btn-primary {
-      background: var(--grad); color: white; border: none;
-      border-radius: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s;
-    }
+    .glass-card:hover { background: var(--card-hover); border-color: rgba(255, 255, 255, 0.15); transform: translateY(-4px); box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4); }
+    .glass-modal { background: rgba(25, 25, 30, 0.85); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); }
+    .btn-primary { background: var(--grad); color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
     .btn-primary:active { transform: scale(0.97); }
-
-    .btn-glass {
-      background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px; font-weight: 500; cursor: pointer; transition: background 0.2s;
-    }
+    .btn-glass { background: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; font-weight: 500; cursor: pointer; transition: background 0.2s; }
     .btn-glass:hover { background: rgba(255, 255, 255, 0.15); }
 
-    input {
+    input, select {
       background: rgba(0, 0, 0, 0.3) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important;
       color: white !important; border-radius: 12px; padding: 14px 16px; font-size: 1rem;
-      outline: none; transition: border 0.2s;
+      outline: none; transition: border 0.2s; font-family: inherit;
     }
-    input:focus { border-color: var(--primary) !important; }
+    select { cursor: pointer; appearance: none; -webkit-appearance: none; }
+    select option { background: #1e1e23; color: white; }
+    input:focus, select:focus { border-color: var(--primary) !important; }
     input::placeholder { color: rgba(255, 255, 255, 0.3); }
 
     ::-webkit-scrollbar { width: 6px; }
@@ -185,17 +147,10 @@ const injectGlobalStyles = () => {
 
     @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     .animate-slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
-
-    .tab-btn {
-      padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer;
-      border: none; background: transparent; color: var(--text-muted); transition: all 0.2s;
-    }
-    .tab-btn.active {
-      background: rgba(255,255,255,0.1); color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
+    .tab-btn { padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; border: none; background: transparent; color: var(--text-muted); transition: all 0.2s; }
+    .tab-btn.active { background: rgba(255,255,255,0.1); color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
   `;
   document.head.appendChild(style);
 };
@@ -221,13 +176,24 @@ const CircularProgress = ({ progress, size = 60, strokeWidth = 6, isDanger = fal
 };
 
 // 计算预计达成日期
-const getEstimatedDate = (target: number, saved: number, monthly: number) => {
+const getEstimatedDate = (target: number, saved: number, amount: number, cycle: 'daily' | 'weekly' | 'monthly') => {
   if (saved >= target) return "已完成 ✨";
-  if (!monthly || monthly <= 0) return "未设月存";
-  const months = Math.ceil((target - saved) / monthly);
+  if (!amount || amount <= 0) return "未设计划";
+  const remaining = target - saved;
+  
   const d = new Date();
-  d.setMonth(d.getMonth() + months);
-  return `预计 ${d.getFullYear()}年${d.getMonth() + 1}月 达成`;
+  if (cycle === 'monthly') {
+    const months = Math.ceil(remaining / amount);
+    d.setMonth(d.getMonth() + months);
+    return `预计 ${d.getFullYear()}年${d.getMonth() + 1}月 达成`;
+  } else if (cycle === 'weekly') {
+    const weeks = Math.ceil(remaining / amount);
+    d.setDate(d.getDate() + weeks * 7);
+  } else {
+    const days = Math.ceil(remaining / amount);
+    d.setDate(d.getDate() + days);
+  }
+  return `预计 ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 达成`;
 };
 
 // ================= 主应用 =================
@@ -236,7 +202,7 @@ export default function App() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [settings, setSettings] = useState<AppSettings>({
-    currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple'
+    currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple', budgetResetDay: 1
   });
 
   const [activeTab, setActiveTab] = useState<'goals' | 'budgets'>('goals');
@@ -245,16 +211,20 @@ export default function App() {
   const [isAddGoalOpen, setIsAddGoalOpen] = useState(false);
   const [isAddBudgetOpen, setIsAddBudgetOpen] = useState(false);
   const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState(''); // 新增：流水搜索
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [actionModal, setActionModal] = useState<{
     isOpen: boolean; type: 'goal' | 'budget'; mode: 'add' | 'subtract'; id: string;
   } | null>(null);
+  
+  // 交易弹窗状态 (加入自定义日期)
   const [actionAmount, setActionAmount] = useState('');
+  const [actionDate, setActionDate] = useState(''); // format: YYYY-MM-DD
 
-  const [goalForm, setGoalForm] = useState({ name: '', target: '', monthly: '' });
+  // 表单状态
+  const [goalForm, setGoalForm] = useState({ name: '', target: '', cycle: 'monthly' as const, amount: '' });
   const [budgetForm, setBudgetForm] = useState({ category: '', limit: '' });
-  const [editForm, setEditForm] = useState({ target: '', monthly: '' });
+  const [editForm, setEditForm] = useState({ target: '', cycle: 'monthly' as const, amount: '' });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -268,7 +238,7 @@ export default function App() {
     load('ios_finance_goals', setGoals, []);
     load('ios_finance_budgets', setBudgets, []);
     load('ios_finance_tx', setTransactions, []);
-    load('ios_finance_settings', setSettings, { currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple' });
+    load('ios_finance_settings', setSettings, { currency: '¥', hideAmounts: false, animations: true, confirmDelete: true, themeColor: 'purple', budgetResetDay: 1 });
   }, []);
 
   // 应用主题
@@ -277,19 +247,21 @@ export default function App() {
     localStorage.setItem('ios_finance_settings', JSON.stringify(settings));
   }, [settings]);
 
-  // 每月自动重置预算逻辑
+  // 每月自定义日期重置预算逻辑
   useEffect(() => {
-    const currentMonthKey = new Date().getMonth() + '-' + new Date().getFullYear();
+    const today = new Date();
+    const currentMonthKey = `${today.getFullYear()}-${today.getMonth()}`;
     const lastReset = localStorage.getItem('budget_last_reset');
+    const resetDay = settings.budgetResetDay || 1;
     
-    if (lastReset !== currentMonthKey && budgets.length > 0) {
-      const resetBudgets = budgets.map(b => ({ ...b, spent: 0 }));
-      saveBudgets(resetBudgets);
-      localStorage.setItem('budget_last_reset', currentMonthKey);
-    } else if (!lastReset) {
+    // 如果今天是或已经过了设定的重置日，且本月还没重置过，就重置
+    if (today.getDate() >= resetDay && lastReset !== currentMonthKey) {
+      if (budgets.length > 0 && budgets.some(b => b.spent > 0)) {
+        saveBudgets(budgets.map(b => ({ ...b, spent: 0 })));
+      }
       localStorage.setItem('budget_last_reset', currentMonthKey);
     }
-  }, [budgets]);
+  }, [budgets, settings.budgetResetDay]);
 
   const saveGoals = (newGoals: Goal[]) => { setGoals(newGoals); localStorage.setItem('ios_finance_goals', JSON.stringify(newGoals)); };
   const saveBudgets = (newBudgets: Budget[]) => { setBudgets(newBudgets); localStorage.setItem('ios_finance_budgets', JSON.stringify(newBudgets)); };
@@ -300,10 +272,10 @@ export default function App() {
     if (!goalForm.name || !goalForm.target) return;
     const newGoal: Goal = {
       id: Date.now().toString(), name: goalForm.name, targetAmount: Number(goalForm.target),
-      savedAmount: 0, monthlySave: Number(goalForm.monthly) || 0, createdAt: Date.now(),
+      savedAmount: 0, saveCycle: goalForm.cycle, saveAmount: Number(goalForm.amount) || 0, createdAt: Date.now(),
     };
     saveGoals([...goals, newGoal]);
-    setGoalForm({ name: '', target: '', monthly: '' });
+    setGoalForm({ name: '', target: '', cycle: 'monthly', amount: '' });
     setIsAddGoalOpen(false);
   };
 
@@ -317,9 +289,18 @@ export default function App() {
     setIsAddBudgetOpen(false);
   };
 
+  // 打开交易弹窗时，默认填入今天日期
+  const openActionModal = (type: 'goal' | 'budget', mode: 'add' | 'subtract', id: string) => {
+    setActionModal({ isOpen: true, type, mode, id });
+    const todayStr = new Date().toISOString().split('T')[0];
+    setActionDate(todayStr);
+  };
+
   const executeTransaction = () => {
     if (!actionAmount || isNaN(Number(actionAmount)) || !actionModal) return;
     const amount = Number(actionAmount) * (actionModal.mode === 'add' ? 1 : -1);
+    // 使用用户选择的日期，转成时间戳
+    const txTimestamp = actionDate ? new Date(actionDate).getTime() : Date.now();
 
     if (actionModal.type === 'goal') {
       const goal = goals.find(g => g.id === actionModal.id);
@@ -330,10 +311,9 @@ export default function App() {
 
         if (actualChange !== 0) {
           saveGoals(goals.map(g => g.id === goal.id ? { ...g, savedAmount: newSaved } : g));
-          const newTx: Transaction = { id: Date.now().toString(), type: 'goal', refId: goal.id, name: goal.name, amount: actualChange, date: Date.now() };
-          saveTx([newTx, ...transactions]);
+          const newTx: Transaction = { id: Date.now().toString(), type: 'goal', refId: goal.id, name: goal.name, amount: actualChange, date: txTimestamp };
+          saveTx([newTx, ...transactions].sort((a, b) => b.date - a.date));
 
-          // 里程碑撒花特效判断
           const oldPct = (oldSaved / goal.targetAmount) * 100;
           const newPct = (newSaved / goal.targetAmount) * 100;
           if (oldPct < 100 && newPct >= 100) fireConfetti(true);
@@ -353,9 +333,9 @@ export default function App() {
           saveBudgets(budgets.map(b => b.id === budget.id ? { ...b, spent: actualSpent } : b));
           const newTx: Transaction = { 
             id: Date.now().toString(), type: 'budget', refId: budget.id, name: budget.category, 
-            amount: -actualChange, date: Date.now() 
+            amount: -actualChange, date: txTimestamp 
           };
-          saveTx([newTx, ...transactions]);
+          saveTx([newTx, ...transactions].sort((a, b) => b.date - a.date));
         }
       }
     }
@@ -375,7 +355,7 @@ export default function App() {
 
   const handleUpdateGoalConfig = () => {
     if (!activeGoalId) return;
-    saveGoals(goals.map(g => g.id === activeGoalId ? { ...g, targetAmount: Number(editForm.target) || g.targetAmount, monthlySave: Number(editForm.monthly) || 0 } : g));
+    saveGoals(goals.map(g => g.id === activeGoalId ? { ...g, targetAmount: Number(editForm.target) || g.targetAmount, saveCycle: editForm.cycle, saveAmount: Number(editForm.amount) || 0 } : g));
     alert('目标配置已更新');
   };
 
@@ -407,7 +387,6 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // 统计数据用于总览面板
   const totalSaved = goals.reduce((sum, g) => sum + g.savedAmount, 0);
   const totalSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
   const totalFlow = totalSaved + totalSpent;
@@ -415,11 +394,7 @@ export default function App() {
 
   const activeGoal = goals.find(g => g.id === activeGoalId);
   const activeGoalTxs = transactions.filter(tx => tx.type === 'goal' && tx.refId === activeGoalId);
-  
-  // 过滤流水
-  const filteredTxs = transactions.filter(tx => 
-    tx.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredTxs = transactions.filter(tx => tx.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
   return (
     <div style={{ minHeight: '100vh', padding: '40px 20px', maxWidth: '1000px', margin: '0 auto' }}>
@@ -438,7 +413,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* 数据总览看板 */}
       <div className="glass-card" style={{ padding: '24px', marginBottom: '30px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px', flexWrap: 'wrap' }}>
         <div style={{ flex: 1 }}>
           <p style={{ margin: '0 0 8px 0', color: 'var(--text-muted)', fontSize: '0.9rem' }}>总储蓄 / 总花销</p>
@@ -448,7 +422,6 @@ export default function App() {
             <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600, color: 'var(--danger)' }}>{formatMoney(totalSpent)}</h2>
           </div>
         </div>
-        {/* SVG 甜甜圈小图表 */}
         <div style={{ position: 'relative', width: '80px', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <svg width="80" height="80" style={{ transform: 'rotate(-90deg)' }}>
             <circle cx="40" cy="40" r="34" stroke="var(--danger)" strokeWidth="12" fill="none" opacity="0.3" />
@@ -480,14 +453,16 @@ export default function App() {
             const progress = Math.min((goal.savedAmount / goal.targetAmount) * 100, 100);
             return (
               <div key={goal.id} className="glass-card" style={{ padding: '24px', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
-                onClick={() => { setActiveGoalId(goal.id); setEditForm({ target: goal.targetAmount.toString(), monthly: goal.monthlySave.toString() }); }}
+                onClick={() => { 
+                  setActiveGoalId(goal.id); 
+                  setEditForm({ target: goal.targetAmount.toString(), cycle: goal.saveCycle, amount: goal.saveAmount.toString() }); 
+                }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                   <div>
                     <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>{goal.name}</h3>
-                    {/* 预计达成日期 */}
                     <p style={{ margin: '6px 0 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                      📅 {getEstimatedDate(goal.targetAmount, goal.savedAmount, goal.monthlySave)}
+                      📅 {getEstimatedDate(goal.targetAmount, goal.savedAmount, goal.saveAmount, goal.saveCycle)}
                     </p>
                   </div>
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -543,8 +518,8 @@ export default function App() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '10px', marginTop: 'auto' }}>
-                  <button className="btn-primary" style={{ flex: 1, padding: '10px' }} onClick={() => setActionModal({ isOpen: true, type: 'budget', mode: 'add', id: budget.id })}>💸 记一笔</button>
-                  <button className="btn-glass" style={{ padding: '10px 14px' }} onClick={() => setActionModal({ isOpen: true, type: 'budget', mode: 'subtract', id: budget.id })} title="退款/扣减">↩️</button>
+                  <button className="btn-primary" style={{ flex: 1, padding: '10px' }} onClick={() => openActionModal('budget', 'add', budget.id)}>💸 记一笔</button>
+                  <button className="btn-glass" style={{ padding: '10px 14px' }} onClick={() => openActionModal('budget', 'subtract', budget.id)} title="退款/扣减">↩️</button>
                   <button className="btn-glass" style={{ padding: '10px 14px', color: 'var(--danger)' }} onClick={() => handleDeleteBudget(budget.id)}>✕</button>
                 </div>
               </div>
@@ -572,23 +547,31 @@ export default function App() {
               </div>
             </div>
             <div style={{ display: 'flex', gap: '16px', marginBottom: '40px' }}>
-              <button className="btn-primary" style={{ flex: 1, padding: '16px', fontSize: '1.1rem' }} onClick={() => setActionModal({ isOpen: true, type: 'goal', mode: 'add', id: activeGoal.id })}>💰 存入一笔</button>
-              <button className="btn-glass" style={{ flex: 1, padding: '16px', fontSize: '1.1rem' }} onClick={() => setActionModal({ isOpen: true, type: 'goal', mode: 'subtract', id: activeGoal.id })}>💸 扣减金额</button>
+              <button className="btn-primary" style={{ flex: 1, padding: '16px', fontSize: '1.1rem' }} onClick={() => openActionModal('goal', 'add', activeGoal.id)}>💰 存入一笔</button>
+              <button className="btn-glass" style={{ flex: 1, padding: '16px', fontSize: '1.1rem' }} onClick={() => openActionModal('goal', 'subtract', activeGoal.id)}>💸 扣减金额</button>
             </div>
             <div className="glass-card" style={{ padding: '24px', marginBottom: '40px' }}>
               <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem' }}>⚙️ 目标配置</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>总金额目标</label>
                   <input type="number" value={editForm.target} onChange={e => setEditForm({ ...editForm, target: e.target.value })} style={{ width: '100%' }} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>每月计划存入</label>
-                  <input type="number" value={editForm.monthly} onChange={e => setEditForm({ ...editForm, monthly: e.target.value })} style={{ width: '100%' }} />
+                  <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>存款周期</label>
+                  <select value={editForm.cycle} onChange={e => setEditForm({ ...editForm, cycle: e.target.value as any })} style={{ width: '100%' }}>
+                    <option value="daily">每日存</option>
+                    <option value="weekly">每周存</option>
+                    <option value="monthly">每月存</option>
+                  </select>
+                </div>
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>每周期计划存入</label>
+                  <input type="number" value={editForm.amount} onChange={e => setEditForm({ ...editForm, amount: e.target.value })} style={{ width: '100%' }} />
                 </div>
               </div>
-              <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.9rem', color: 'var(--primary)' }}>📅 {getEstimatedDate(Number(editForm.target), activeGoal.savedAmount, Number(editForm.monthly))}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.9rem', color: 'var(--primary)' }}>📅 {getEstimatedDate(Number(editForm.target), activeGoal.savedAmount, Number(editForm.amount), editForm.cycle)}</span>
                 <button className="btn-primary" style={{ padding: '10px 20px' }} onClick={handleUpdateGoalConfig}>保存修改</button>
               </div>
             </div>
@@ -620,7 +603,6 @@ export default function App() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               
-              {/* 自定义主题 */}
               <div>
                 <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>个性主题光晕</h3>
                 <div style={{ display: 'flex', gap: '10px' }}>
@@ -640,16 +622,21 @@ export default function App() {
               </div>
 
               <div>
-                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>货币符号</h3>
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  {['¥', '$', '€'].map(c => (
-                    <button key={c} onClick={() => saveSettings({ ...settings, currency: c as any })} style={{ flex: 1, padding: '12px', borderRadius: '10px', cursor: 'pointer', border: settings.currency === c ? '2px solid var(--primary)' : '1px solid var(--card-border)', background: 'rgba(255,255,255,0.05)', color: 'white', fontWeight: 600 }}>{c}</button>
-                  ))}
+                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>偏好与重置</h3>
+                
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
+                  <span>预算每月几号重置</span>
+                  <select 
+                    value={settings.budgetResetDay} 
+                    onChange={e => saveSettings({ ...settings, budgetResetDay: Number(e.target.value) })}
+                    style={{ width: '100px', padding: '8px 12px', fontSize: '0.9rem' }}
+                  >
+                    {[...Array(28)].map((_, i) => (
+                      <option key={i+1} value={i+1}>{i+1} 号</option>
+                    ))}
+                  </select>
                 </div>
-              </div>
 
-              <div>
-                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>偏好设置</h3>
                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
                   <span>隐藏金额 (隐私模式)</span>
                   <input type="checkbox" checked={settings.hideAmounts} onChange={e => saveSettings({ ...settings, hideAmounts: e.target.checked })} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
@@ -673,7 +660,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 总流水 (包含搜索) ================= */}
+      {/* ================= 总流水 ================= */}
       {showLedger && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '500px', maxHeight: '80vh', borderRadius: '24px', display: 'flex', flexDirection: 'column' }}>
@@ -681,7 +668,6 @@ export default function App() {
               <h2 style={{ margin: 0, fontSize: '1.2rem' }}>📖 全局流水</h2>
               <button onClick={() => setShowLedger(false)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
             </div>
-            {/* 搜索框 */}
             <div style={{ padding: '16px 24px 0' }}>
               <input 
                 type="text" 
@@ -708,14 +694,23 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 其他弹窗(新建/修改) ================= */}
+      {/* ================= 新建目标/预算弹窗 ================= */}
       {isAddGoalOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '32px', borderRadius: '24px' }}>
             <h2 style={{ margin: '0 0 24px 0' }}>✨ 新建存钱目标</h2>
             <input style={{ width: '100%', marginBottom: '16px' }} placeholder="目标名称 (如: 换新电脑)" value={goalForm.name} onChange={e => setGoalForm({ ...goalForm, name: e.target.value })} />
             <input style={{ width: '100%', marginBottom: '16px' }} type="number" placeholder="目标金额" value={goalForm.target} onChange={e => setGoalForm({ ...goalForm, target: e.target.value })} />
-            <input style={{ width: '100%', marginBottom: '24px' }} type="number" placeholder="每月计划存 (可选)" value={goalForm.monthly} onChange={e => setGoalForm({ ...goalForm, monthly: e.target.value })} />
+            
+            <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
+              <select value={goalForm.cycle} onChange={e => setGoalForm({ ...goalForm, cycle: e.target.value as any })} style={{ flex: 1 }}>
+                <option value="monthly">每月计划存</option>
+                <option value="weekly">每周计划存</option>
+                <option value="daily">每日计划存</option>
+              </select>
+              <input type="number" placeholder="金额" value={goalForm.amount} onChange={e => setGoalForm({ ...goalForm, amount: e.target.value })} style={{ flex: 1 }} />
+            </div>
+
             <div style={{ display: 'flex', gap: '12px' }}>
               <button className="btn-glass" style={{ flex: 1, padding: '14px' }} onClick={() => setIsAddGoalOpen(false)}>取消</button>
               <button className="btn-primary" style={{ flex: 1, padding: '14px' }} onClick={handleAddGoal}>确认创建</button>
@@ -738,6 +733,7 @@ export default function App() {
         </div>
       )}
 
+      {/* ================= 交易弹窗 (含自定义日期) ================= */}
       {actionModal?.isOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
           <div className="glass-modal" style={{ width: '90%', maxWidth: '320px', padding: '32px', borderRadius: '24px' }}>
@@ -746,11 +742,23 @@ export default function App() {
                 ? (actionModal.mode === 'add' ? '💰 存入金额' : '💸 扣减金额')
                 : (actionModal.mode === 'add' ? '🛒 记一笔花销' : '↩️ 退款/回退')}
             </h2>
+            
             <input 
-              style={{ width: '100%', marginBottom: '24px', fontSize: '1.2rem', textAlign: 'center' }} 
-              type="number" placeholder="0.00" value={actionAmount} 
+              style={{ width: '100%', marginBottom: '16px', fontSize: '1.2rem', textAlign: 'center' }} 
+              type="number" placeholder="金额 0.00" value={actionAmount} 
               onChange={e => setActionAmount(e.target.value)} autoFocus 
             />
+            
+            <div style={{ marginBottom: '24px' }}>
+              <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '8px' }}>自定义日期（补记/改日期）</label>
+              <input 
+                type="date"
+                value={actionDate}
+                onChange={e => setActionDate(e.target.value)}
+                style={{ width: '100%', padding: '12px' }}
+              />
+            </div>
+
             <div style={{ display: 'flex', gap: '12px' }}>
               <button className="btn-glass" style={{ flex: 1, padding: '14px' }} onClick={() => setActionModal(null)}>取消</button>
               <button 
