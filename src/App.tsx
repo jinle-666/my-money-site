@@ -9,7 +9,7 @@ interface Goal {
   createdAt: number;
 }
 
-// 2. 现代感样式对象（替代原本简陋的行内样式）
+// 2. 样式对象
 const styles = {
   container: {
     minHeight: '100vh',
@@ -107,10 +107,23 @@ const styles = {
     color: '#6b7280',
     display: 'flex',
     justifyContent: 'space-between',
+    alignItems: 'center',
   },
   amountHighlight: {
     fontWeight: 600,
     color: '#10b981',
+  },
+  timeBadge: {
+    marginTop: '8px',
+    padding: '10px 14px',
+    backgroundColor: '#eef2ff',
+    color: '#4f46e5',
+    borderRadius: '10px',
+    fontSize: '0.95rem',
+    fontWeight: 600,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
   },
   emptyState: {
     textAlign: 'center' as const,
@@ -121,6 +134,25 @@ const styles = {
     border: '2px dashed #e5e7eb',
   }
 };
+
+// ================= 核心计算函数 =================
+// 传入目标金额和每月存款，计算需要的时间
+const calculateTimeToGoal = (target: number, monthly: number) => {
+  if (!monthly || monthly <= 0) return null;
+  
+  const totalMonths = Math.ceil(target / monthly);
+  
+  if (totalMonths < 12) {
+    return `${totalMonths} 个月`;
+  } else {
+    const years = Math.floor(totalMonths / 12);
+    const remainingMonths = totalMonths % 12;
+    return remainingMonths > 0 
+      ? `${years} 年 ${remainingMonths} 个月` 
+      : `${years} 年`;
+  }
+};
+// ===============================================
 
 export default function App() {
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -198,7 +230,7 @@ export default function App() {
             <input 
               style={styles.input} 
               type="number" 
-              placeholder="每月计划存（可选）" 
+              placeholder="每月计划存（元）" 
               value={monthlySave} 
               onChange={(e) => setMonthlySave(e.target.value)} 
             />
@@ -223,41 +255,60 @@ export default function App() {
           </div>
         ) : (
           <div style={styles.goalsGrid}>
-            {goals.map((g) => (
-              <div 
-                key={g.id} 
-                style={styles.goalCard}
-                onMouseOver={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-4px)';
-                  e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1)';
-                }}
-                onMouseOut={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.05)';
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <h3 style={styles.goalName}>{g.name}</h3>
-                  <button 
-                    onClick={() => deleteGoal(g.id)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', opacity: 0.7 }}
-                    title="删除目标"
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div style={styles.goalDetail}>
-                  <span>目标金额</span>
-                  <span style={styles.amountHighlight}>¥ {g.targetAmount.toLocaleString()}</span>
-                </div>
-                {g.monthlySave > 0 && (
-                  <div style={styles.goalDetail}>
-                    <span>每月计划存</span>
-                    <span>¥ {g.monthlySave.toLocaleString()}</span>
+            {goals.map((g) => {
+              // 在渲染卡片时，实时计算所需时间
+              const timeNeeded = calculateTimeToGoal(g.targetAmount, g.monthlySave);
+
+              return (
+                <div 
+                  key={g.id} 
+                  style={styles.goalCard}
+                  onMouseOver={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-4px)';
+                    e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1)';
+                  }}
+                  onMouseOut={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.05)';
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <h3 style={styles.goalName}>{g.name}</h3>
+                    <button 
+                      onClick={() => deleteGoal(g.id)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', opacity: 0.7 }}
+                      title="删除目标"
+                    >
+                      ✕
+                    </button>
                   </div>
-                )}
-              </div>
-            ))}
+                  
+                  <div style={styles.goalDetail}>
+                    <span>目标金额</span>
+                    <span style={styles.amountHighlight}>¥ {g.targetAmount.toLocaleString()}</span>
+                  </div>
+                  
+                  {g.monthlySave > 0 && (
+                    <div style={styles.goalDetail}>
+                      <span>每月计划存</span>
+                      <span>¥ {g.monthlySave.toLocaleString()}</span>
+                    </div>
+                  )}
+
+                  {/* 新增：预计达成时间展示 */}
+                  {timeNeeded ? (
+                    <div style={styles.timeBadge}>
+                      <span>⏱️</span> 预计需要 {timeNeeded}
+                    </div>
+                  ) : (
+                    <div style={{...styles.timeBadge, backgroundColor: '#fef2f2', color: '#ef4444'}}>
+                      <span>⚠️</span> 未设置每月存款
+                    </div>
+                  )}
+                  
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
