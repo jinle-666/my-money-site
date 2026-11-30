@@ -10,78 +10,130 @@ interface Goal {
   createdAt: number;
 }
 
-// 新增：流水账本类型
 interface Transaction {
   id: string;
   goalId: string;
   goalName: string;
-  amount: number;
+  amount: number; // 支持负数（扣除时）
   date: number;
 }
 
 interface AppSettings {
-  theme: 'light' | 'dark';
   currency: '¥' | '$' | '€';
   hideAmounts: boolean;
   animations: boolean;
   confirmDelete: boolean;
 }
 
-// ================= 全局 CSS 注入 =================
+// ================= iOS 高级质感全局 CSS =================
 const injectGlobalStyles = () => {
-  if (document.getElementById('finance-styles')) return;
+  if (document.getElementById('ios-finance-styles')) return;
   const style = document.createElement('style');
-  style.id = 'finance-styles';
+  style.id = 'ios-finance-styles';
   style.innerHTML = `
     :root {
-      --bg-color: #f3f4f6;
-      --card-bg: #ffffff;
-      --text-main: #111827;
-      --text-muted: #6b7280;
-      --primary: #4f46e5;
-      --border: #e5e7eb;
-      --input-bg: #f9fafb;
-      --danger: #ef4444;
-      --success: #10b981;
-      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
-      --badge-bg: #eef2ff;
-    }
-    
-    [data-theme="dark"] {
-      --bg-color: #111827;
-      --card-bg: #1f2937;
-      --text-main: #f9fafb;
-      --text-muted: #9ca3af;
+      --bg: #050505;
+      --bg-glow-1: rgba(79, 70, 229, 0.15);
+      --bg-glow-2: rgba(236, 72, 153, 0.1);
+      --card-bg: rgba(30, 30, 35, 0.65);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-hover: rgba(45, 45, 50, 0.8);
+      --text-main: #ffffff;
+      --text-muted: #a1a1aa;
       --primary: #6366f1;
-      --border: #374151;
-      --input-bg: #374151;
-      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-      --badge-bg: #312e81;
+      --primary-hover: #818cf8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --glass-blur: blur(24px);
+      --radius-lg: 24px;
+      --radius-md: 16px;
     }
 
-    body { margin: 0; background-color: var(--bg-color); transition: background-color 0.3s; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* iOS 风格的背景光晕 */
+    body::before {
+      content: ''; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1;
+      background: 
+        radial-gradient(circle at 15% 50%, var(--bg-glow-1), transparent 40%),
+        radial-gradient(circle at 85% 30%, var(--bg-glow-2), transparent 40%);
+      filter: blur(80px);
+      pointer-events: none;
+    }
+
     * { box-sizing: border-box; }
-    .hover-lift:hover { transform: translateY(-4px); box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1); }
-    input, button { font-family: inherit; }
-    .drawer-content::-webkit-scrollbar { width: 6px; }
-    .drawer-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
     
-    @keyframes gradientAnim {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
-    .wealth-banner {
-      background: linear-gradient(-45deg, #4f46e5, #ec4899, #8b5cf6, #3b82f6);
-      background-size: 400% 400%;
-      animation: gradientAnim 10s ease infinite;
+
+    .glass-card:hover {
+      background: var(--card-hover);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
     }
+
+    .glass-modal {
+      background: rgba(25, 25, 30, 0.85);
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: white; border: none; border-radius: 12px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.1); color: white;
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px;
+      font-weight: 500; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.15); }
+
+    input {
+      background: rgba(0, 0, 0, 0.3) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      color: white !important;
+      border-radius: 12px; padding: 14px 16px; font-size: 1rem;
+      outline: none; transition: border 0.2s;
+    }
+    input:focus { border-color: var(--primary) !important; }
+    input::placeholder { color: rgba(255, 255, 255, 0.3); }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+    @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .animate-slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
   `;
   document.head.appendChild(style);
 };
 
 const calculateTimeToGoal = (target: number, saved: number, monthly: number) => {
-  if (saved >= target) return "已达成 🎉";
+  if (saved >= target) return "已完成 ✨";
   if (!monthly || monthly <= 0) return null;
   const remaining = target - saved;
   const totalMonths = Math.ceil(remaining / monthly);
@@ -92,124 +144,109 @@ const calculateTimeToGoal = (target: number, saved: number, monthly: number) => 
 };
 
 export default function App() {
-  // 状态：业务数据
+  // 数据状态
   const [goals, setGoals] = useState<Goal[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [totalWealthGoal, setTotalWealthGoal] = useState(100000); // 全局自定义总目标
-
-  // 状态：UI控制
   const [settings, setSettings] = useState<AppSettings>({
-    theme: 'light', currency: '¥', hideAmounts: false, animations: true, confirmDelete: true,
+    currency: '¥', hideAmounts: false, animations: true, confirmDelete: true,
   });
-  const [showSettings, setShowSettings] = useState(false);
-  const [showLedger, setShowLedger] = useState(false); // 流水账本弹窗
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [depositGoalId, setDepositGoalId] = useState<string | null>(null);
-  const [editTotalGoal, setEditTotalGoal] = useState(false);
-  const [tempTotalGoal, setTempTotalGoal] = useState('');
 
-  // 表单状态
-  const [formData, setFormData] = useState({ name: '', target: '', monthly: '' });
+  // UI 状态
+  const [showSettings, setShowSettings] = useState(false);
+  const [showLedger, setShowLedger] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  
+  // 详情页状态
+  const [activeGoalId, setActiveGoalId] = useState<string | null>(null);
+  
+  // 弹窗与表单状态
+  const [depositGoalId, setDepositGoalId] = useState<string | null>(null);
+  const [depositMode, setDepositMode] = useState<'add' | 'subtract'>('add');
   const [depositAmount, setDepositAmount] = useState('');
+  const [formData, setFormData] = useState({ name: '', target: '', monthly: '' });
+  const [editForm, setEditForm] = useState({ target: '', monthly: '' });
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // 初始化加载
+  // 初始化
   useEffect(() => {
     injectGlobalStyles();
-    const savedGoals = localStorage.getItem('my_finance_goals_v2');
-    const savedSettings = localStorage.getItem('my_finance_settings');
-    const savedTx = localStorage.getItem('my_finance_tx');
-    const savedTotal = localStorage.getItem('my_finance_total_goal');
-    
-    if (savedGoals) { try { setGoals(JSON.parse(savedGoals)); } catch (e) {} }
-    if (savedSettings) { try { setSettings(JSON.parse(savedSettings)); } catch (e) {} }
-    if (savedTx) { try { setTransactions(JSON.parse(savedTx)); } catch (e) {} }
-    if (savedTotal) { setTotalWealthGoal(Number(savedTotal)); }
+    const load = (key: string, setter: any, fallback: any) => {
+      const item = localStorage.getItem(key);
+      if (item) { try { setter(JSON.parse(item)); } catch (e) { setter(fallback); } }
+    };
+    load('ios_finance_goals', setGoals, []);
+    load('ios_finance_tx', setTransactions, []);
+    load('ios_finance_settings', setSettings, { currency: '¥', hideAmounts: false, animations: true, confirmDelete: true });
   }, []);
 
-  // 保存与主题应用
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', settings.theme);
-    localStorage.setItem('my_finance_settings', JSON.stringify(settings));
-  }, [settings]);
+  // 持久化
+  const saveGoals = (newGoals: Goal[]) => { setGoals(newGoals); localStorage.setItem('ios_finance_goals', JSON.stringify(newGoals)); };
+  const saveTx = (newTx: Transaction[]) => { setTransactions(newTx); localStorage.setItem('ios_finance_tx', JSON.stringify(newTx)); };
+  const saveSettings = (newSet: AppSettings) => { setSettings(newSet); localStorage.setItem('ios_finance_settings', JSON.stringify(newSet)); };
 
-  const saveGoals = (newGoals: Goal[]) => {
-    setGoals(newGoals);
-    localStorage.setItem('my_finance_goals_v2', JSON.stringify(newGoals));
-  };
-
-  const saveTx = (newTx: Transaction[]) => {
-    setTransactions(newTx);
-    localStorage.setItem('my_finance_tx', JSON.stringify(newTx));
-  };
-
-  // 动作：添加目标
+  // 动作
   const handleAddGoal = () => {
     if (!formData.name || !formData.target) return;
     const newGoal: Goal = {
-      id: Date.now().toString(),
-      name: formData.name,
-      targetAmount: Number(formData.target),
-      savedAmount: 0,
-      monthlySave: Number(formData.monthly) || 0,
-      createdAt: Date.now(),
+      id: Date.now().toString(), name: formData.name, targetAmount: Number(formData.target),
+      savedAmount: 0, monthlySave: Number(formData.monthly) || 0, createdAt: Date.now(),
     };
     saveGoals([...goals, newGoal]);
     setFormData({ name: '', target: '', monthly: '' });
     setIsAddModalOpen(false);
   };
 
-  // 动作：删除目标
-  const handleDelete = (id: string) => {
-    if (settings.confirmDelete && !window.confirm('确定要删除这个目标吗？相关流水记录不会丢失。')) return;
-    saveGoals(goals.filter((g) => g.id !== id));
+  const handleDeleteGoal = (id: string) => {
+    if (settings.confirmDelete && !window.confirm('确定删除该目标？相关的流水记录将保留在总账本中。')) return;
+    saveGoals(goals.filter(g => g.id !== id));
+    setActiveGoalId(null);
   };
 
-  // 动作：存入（核心会计功能）
-  const handleDeposit = () => {
+  const executeTransaction = () => {
     if (!depositAmount || isNaN(Number(depositAmount)) || !depositGoalId) return;
-    const amount = Number(depositAmount);
+    const amount = Number(depositAmount) * (depositMode === 'add' ? 1 : -1);
     const goal = goals.find(g => g.id === depositGoalId);
     
     if (goal) {
-      // 1. 更新目标进度
-      const updatedGoals = goals.map(g => 
-        g.id === depositGoalId ? { ...g, savedAmount: g.savedAmount + amount } : g
-      );
-      saveGoals(updatedGoals);
+      // 更新金额（允许负数，但最少存到 0）
+      const newSaved = Math.max(0, goal.savedAmount + amount);
+      const actualChange = newSaved - goal.savedAmount;
 
-      // 2. 写入流水账本
-      const newTx: Transaction = {
-        id: Date.now().toString(),
-        goalId: goal.id,
-        goalName: goal.name,
-        amount: amount,
-        date: Date.now()
-      };
-      saveTx([newTx, ...transactions]);
+      if (actualChange !== 0) {
+        saveGoals(goals.map(g => g.id === depositGoalId ? { ...g, savedAmount: newSaved } : g));
+        const newTx: Transaction = {
+          id: Date.now().toString(), goalId: goal.id, goalName: goal.name,
+          amount: actualChange, date: Date.now()
+        };
+        saveTx([newTx, ...transactions]);
+      }
     }
-
     setDepositAmount('');
     setDepositGoalId(null);
   };
 
-  // 动作：保存总目标
-  const handleSaveTotalGoal = () => {
-    const val = Number(tempTotalGoal);
-    if (!isNaN(val) && val > 0) {
-      setTotalWealthGoal(val);
-      localStorage.setItem('my_finance_total_goal', val.toString());
-    }
-    setEditTotalGoal(false);
+  const handleUpdateGoalConfig = () => {
+    if (!activeGoalId) return;
+    saveGoals(goals.map(g => 
+      g.id === activeGoalId 
+        ? { ...g, targetAmount: Number(editForm.target) || g.targetAmount, monthlySave: Number(editForm.monthly) || 0 } 
+        : g
+    ));
+    alert('目标配置已更新');
+  };
+
+  const formatMoney = (amount: number) => {
+    if (settings.hideAmounts) return '***';
+    return `${settings.currency} ${Math.abs(amount).toLocaleString()}`;
   };
 
   // 导入导出
   const exportData = () => {
-    const data = { goals, transactions, totalWealthGoal, settings };
+    const data = { goals, transactions, settings };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = url;
+    link.href = URL.createObjectURL(blob);
     link.download = `finance_backup_${new Date().toISOString().split('T')[0]}.json`;
     link.click();
   };
@@ -221,244 +258,238 @@ export default function App() {
     reader.onload = (event) => {
       try {
         const parsed = JSON.parse(event.target?.result as string);
-        // 兼容老版本纯数组数据
-        if (Array.isArray(parsed)) {
-          saveGoals(parsed);
-        } else if (parsed.goals) {
-          saveGoals(parsed.goals);
-          if (parsed.transactions) saveTx(parsed.transactions);
-          if (parsed.totalWealthGoal) setTotalWealthGoal(parsed.totalWealthGoal);
-        }
+        if (parsed.goals) saveGoals(parsed.goals);
+        if (parsed.transactions) saveTx(parsed.transactions);
+        if (parsed.settings) saveSettings(parsed.settings);
         alert('数据导入成功！');
-      } catch (err) {
-        alert('文件格式错误，导入失败。');
-      }
+      } catch (err) { alert('导入失败，文件格式错误。'); }
     };
     reader.readAsText(file);
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const formatMoney = (amount: number) => {
-    if (settings.hideAmounts) return '***';
-    return `${settings.currency} ${amount.toLocaleString()}`;
-  };
-
-  // 统计数据
-  const totalSaved = goals.reduce((sum, g) => sum + g.savedAmount, 0);
-  const totalProgress = totalWealthGoal > 0 ? Math.min((totalSaved / totalWealthGoal) * 100, 100) : 0;
-
-  const ui = {
-    container: { minHeight: '100vh', backgroundColor: 'var(--bg-color)', color: 'var(--text-main)', transition: 'all 0.3s' },
-    maxWidth: { maxWidth: '1000px', margin: '0 auto', padding: '40px 20px' },
-    header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' },
-    iconBtn: { background: 'var(--card-bg)', border: '1px solid var(--border)', padding: '10px 16px', borderRadius: '12px', cursor: 'pointer', fontSize: '1rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: 'var(--shadow)', transition: 'all 0.2s' },
-    primaryBtn: { background: 'var(--primary)', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '12px', fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s', boxShadow: 'var(--shadow)' },
-    grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '24px', marginTop: '30px' },
-    card: { background: 'var(--card-bg)', borderRadius: '20px', padding: '24px', boxShadow: 'var(--shadow)', border: '1px solid var(--border)', position: 'relative', transition: settings.animations ? 'all 0.2s' : 'none' },
-    input: { width: '100%', padding: '12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text-main)', marginBottom: '16px', outline: 'none' }
-  };
+  const activeGoal = goals.find(g => g.id === activeGoalId);
+  const activeGoalTxs = transactions.filter(tx => tx.goalId === activeGoalId);
 
   return (
-    <div style={ui.container}>
-      <div style={ui.maxWidth}>
-        
-        {/* 顶部导航 */}
-        <header style={ui.header}>
-          <div>
-            <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: 0, background: 'linear-gradient(to right, #4f46e5, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>财务目标</h1>
-            <p style={{ color: 'var(--text-muted)', margin: '8px 0 0 0' }}>积少成多，向着目标进发</p>
-          </div>
-          <div style={{ display: 'flex', gap: '12px' }}>
-            <button style={ui.iconBtn} onClick={() => setShowLedger(true)}>📖 流水</button>
-            <button style={ui.iconBtn} onClick={() => setSettings(s => ({ ...s, hideAmounts: !s.hideAmounts }))} title="隐私模式">
-              {settings.hideAmounts ? '👁️‍🗨️' : '👁️'}
-            </button>
-            <button style={ui.iconBtn} onClick={() => setShowSettings(true)}>⚙️ 设置</button>
-            <button style={ui.primaryBtn} onClick={() => setIsAddModalOpen(true)}>+ 新增目标</button>
-          </div>
-        </header>
+    <div style={{ minHeight: '100vh', padding: '40px 20px', maxWidth: '1000px', margin: '0 auto' }}>
+      
+      {/* 顶部导航 */}
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
+        <div>
+          <h1 style={{ fontSize: '2.5rem', fontWeight: 800, margin: 0, letterSpacing: '-1px' }}>财务中心</h1>
+          <p style={{ color: 'var(--text-muted)', margin: '8px 0 0 0', fontSize: '1rem' }}>极简 · 优雅 · 掌控</p>
+        </div>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button className="btn-glass" style={{ padding: '10px 16px' }} onClick={() => setShowLedger(true)}>📖 总流水</button>
+          <button className="btn-glass" style={{ padding: '10px', width: '44px' }} onClick={() => saveSettings({ ...settings, hideAmounts: !settings.hideAmounts })}>
+            {settings.hideAmounts ? '🙈' : '👁️'}
+          </button>
+          <button className="btn-glass" style={{ padding: '10px', width: '44px' }} onClick={() => setShowSettings(true)}>⚙️</button>
+          <button className="btn-primary" style={{ padding: '10px 20px' }} onClick={() => setIsAddModalOpen(true)}>+ 新建目标</button>
+        </div>
+      </header>
 
-        {/* 🌟 极其醒目的总财富看板 */}
-        <div className="wealth-banner" style={{ borderRadius: '24px', padding: '40px', color: 'white', boxShadow: '0 20px 40px -10px rgba(79, 70, 229, 0.4)', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <div>
-                <p style={{ margin: '0 0 10px 0', opacity: 0.8, fontSize: '1.1rem' }}>总财富目标</p>
-                {editTotalGoal ? (
-                  <div style={{ display: 'flex', gap: '10px' }}>
-                    <input 
-                      type="number" 
-                      value={tempTotalGoal} 
-                      onChange={e => setTempTotalGoal(e.target.value)}
-                      style={{ fontSize: '2rem', background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', borderRadius: '8px', padding: '5px 10px', width: '200px', outline: 'none' }}
-                      autoFocus
-                    />
-                    <button onClick={handleSaveTotalGoal} style={{ background: 'white', color: '#4f46e5', border: 'none', padding: '0 20px', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>保存</button>
-                  </div>
-                ) : (
-                  <h2 style={{ margin: 0, fontSize: '3rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    {formatMoney(totalWealthGoal)}
-                    <button 
-                      onClick={() => { setTempTotalGoal(totalWealthGoal.toString()); setEditTotalGoal(true); }}
-                      style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', borderRadius: '50%', width: '32px', height: '32px', cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                      title="自定义目标"
-                    >
-                      ✏️
-                    </button>
-                  </h2>
-                )}
+      {/* 卡片列表 */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '24px' }}>
+        {goals.map(goal => {
+          const progress = Math.min((goal.savedAmount / goal.targetAmount) * 100, 100);
+          const isComplete = goal.savedAmount >= goal.targetAmount;
+          
+          return (
+            <div 
+              key={goal.id} 
+              className={`glass-card ${settings.animations ? 'hover-lift' : ''}`}
+              style={{ padding: '24px', cursor: 'pointer', display: 'flex', flexDirection: 'column' }}
+              onClick={() => {
+                setActiveGoalId(goal.id);
+                setEditForm({ target: goal.targetAmount.toString(), monthly: goal.monthlySave.toString() });
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
+                <h3 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 600 }}>{goal.name}</h3>
+                <span style={{ fontSize: '1.2rem' }}>{isComplete ? '🏆' : '🎯'}</span>
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <p style={{ margin: '0 0 10px 0', opacity: 0.8, fontSize: '1.1rem' }}>当前总存款</p>
-                <h2 style={{ margin: 0, fontSize: '2rem', fontWeight: 700 }}>{formatMoney(totalSaved)}</h2>
+
+              {/* 进度信息 */}
+              <div style={{ marginBottom: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.9rem' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>进度</span>
+                  <span style={{ fontWeight: 600 }}>{progress.toFixed(1)}%</span>
+                </div>
+                <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
+                  <div style={{ width: `${progress}%`, height: '100%', background: isComplete ? 'var(--success)' : 'linear-gradient(90deg, #6366f1, #a855f7)', borderRadius: '3px', transition: 'width 0.5s ease' }} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 'auto' }}>
+                <div>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>已存</p>
+                  <p style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700 }}>{formatMoney(goal.savedAmount)}</p>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px' }}>目标</p>
+                  <p style={{ margin: 0, fontSize: '1rem', fontWeight: 500 }}>{formatMoney(goal.targetAmount)}</p>
+                </div>
               </div>
             </div>
-
-            {/* 大进度条 */}
-            <div style={{ marginTop: '30px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '1rem', fontWeight: 600 }}>
-                <span>目标进度</span>
-                <span>{totalProgress.toFixed(1)}%</span>
-              </div>
-              <div style={{ width: '100%', height: '12px', background: 'rgba(255,255,255,0.3)', borderRadius: '6px', overflow: 'hidden' }}>
-                <div style={{ width: `${totalProgress}%`, height: '100%', background: 'white', borderRadius: '6px', transition: 'width 1s ease-out', boxShadow: '0 0 10px rgba(255,255,255,0.5)' }} />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 目标列表 */}
-        <h2 style={{ marginTop: '40px', marginBottom: '0', fontSize: '1.5rem' }}>我的所有目标</h2>
-        <div style={ui.grid}>
-          {goals.map(goal => {
-            const progress = Math.min((goal.savedAmount / goal.targetAmount) * 100, 100);
-            const timeNeeded = calculateTimeToGoal(goal.targetAmount, goal.savedAmount, goal.monthlySave);
-            const isComplete = goal.savedAmount >= goal.targetAmount;
-
-            return (
-              <div key={goal.id} style={ui.card} className={settings.animations ? "hover-lift" : ""}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-                  <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>{goal.name}</h3>
-                  <button onClick={() => handleDelete(goal.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)' }}>✕</button>
-                </div>
-
-                <div style={{ marginBottom: '16px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: '8px' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>进度</span>
-                    <span style={{ fontWeight: 600 }}>{progress.toFixed(0)}%</span>
-                  </div>
-                  <div style={{ width: '100%', height: '8px', background: 'var(--border)', borderRadius: '4px', overflow: 'hidden' }}>
-                    <div style={{ width: `${progress}%`, height: '100%', background: isComplete ? 'var(--success)' : 'var(--primary)', transition: 'width 0.5s ease-out' }} />
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: '8px' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>已存 / 目标</span>
-                  <span style={{ fontWeight: 600 }}>
-                    <span style={{ color: 'var(--success)' }}>{formatMoney(goal.savedAmount)}</span>
-                    <span style={{ color: 'var(--text-muted)', margin: '0 4px' }}>/</span>
-                    {formatMoney(goal.targetAmount)}
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '16px' }}>
-                  {timeNeeded && (
-                    <span style={{ background: 'var(--badge-bg)', color: 'var(--primary)', padding: '6px 10px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600 }}>
-                      ⏱️ {timeNeeded}
-                    </span>
-                  )}
-                  {goal.monthlySave > 0 && (
-                    <span style={{ background: 'var(--input-bg)', color: 'var(--text-muted)', padding: '6px 10px', borderRadius: '8px', fontSize: '0.85rem' }}>
-                      月存 {formatMoney(goal.monthlySave)}
-                    </span>
-                  )}
-                </div>
-
-                {!isComplete && (
-                  <button onClick={() => setDepositGoalId(goal.id)} style={{ ...ui.primaryBtn, width: '100%', marginTop: '20px', padding: '10px', background: 'var(--input-bg)', color: 'var(--primary)', border: '1px solid var(--primary)' }}>
-                    存入一笔
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
+          );
+        })}
       </div>
 
-      {/* ================= 弹窗：流水账本（会计功能） ================= */}
-      {showLedger && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ width: '90%', maxWidth: '500px', maxHeight: '80vh', background: 'var(--card-bg)', borderRadius: '20px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ padding: '24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ margin: 0, fontSize: '1.2rem' }}>📖 我的流水账本</h2>
-              <button onClick={() => setShowLedger(false)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: 'var(--text-main)' }}>✕</button>
+      {goals.length === 0 && (
+        <div style={{ textAlign: 'center', padding: '100px 20px', color: 'var(--text-muted)' }}>
+          <p style={{ fontSize: '3rem', marginBottom: '20px' }}>💎</p>
+          <p>还没有目标，点击右上角新建一个吧</p>
+        </div>
+      )}
+
+      {/* ================= 弹窗：单个目标详情页 ================= */}
+      {activeGoal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--bg)', display: 'flex', flexDirection: 'column' }} className="animate-slide-up">
+          {/* 详情页头部 */}
+          <div style={{ padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--card-border)' }}>
+            <button onClick={() => setActiveGoalId(null)} style={{ background: 'none', border: 'none', color: 'var(--text-main)', fontSize: '1.2rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span>←</span> 返回
+            </button>
+            <button onClick={() => handleDeleteGoal(activeGoal.id)} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer' }}>删除目标</button>
+          </div>
+
+          <div style={{ flex: 1, overflowY: 'auto', padding: '40px 20px', maxWidth: '800px', margin: '0 auto', width: '100%' }}>
+            {/* 目标主视觉 */}
+            <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+              <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '10px' }}>{activeGoal.name}</h2>
+              <div style={{ display: 'inline-flex', gap: '20px', alignItems: 'baseline' }}>
+                <span style={{ fontSize: '3rem', fontWeight: 700, color: 'var(--primary)' }}>{formatMoney(activeGoal.savedAmount)}</span>
+                <span style={{ fontSize: '1.2rem', color: 'var(--text-muted)' }}>/ {formatMoney(activeGoal.targetAmount)}</span>
+              </div>
+              <div style={{ marginTop: '20px', width: '100%', maxWidth: '400px', margin: '20px auto 0', height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '4px' }}>
+                <div style={{ width: `${Math.min((activeGoal.savedAmount / activeGoal.targetAmount) * 100, 100)}%`, height: '100%', background: 'linear-gradient(90deg, #6366f1, #ec4899)', borderRadius: '4px', transition: 'width 0.5s' }} />
+              </div>
             </div>
-            <div className="drawer-content" style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
-              {transactions.length === 0 ? (
-                <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px 0' }}>还没有任何流水，快去存一笔吧！</p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  {transactions.map(tx => (
-                    <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '16px', borderBottom: '1px solid var(--border)' }}>
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: '1rem', marginBottom: '4px' }}>存入 {tx.goalName}</div>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{new Date(tx.date).toLocaleString()}</div>
-                      </div>
-                      <div style={{ fontWeight: 700, color: 'var(--success)', fontSize: '1.1rem' }}>+{formatMoney(tx.amount)}</div>
-                    </div>
-                  ))}
+
+            {/* 操作按钮区 */}
+            <div style={{ display: 'flex', gap: '16px', marginBottom: '40px' }}>
+              <button className="btn-primary" style={{ flex: 1, padding: '16px', fontSize: '1.1rem' }} onClick={() => { setDepositGoalId(activeGoal.id); setDepositMode('add'); }}>
+                💰 存入一笔
+              </button>
+              <button className="btn-glass" style={{ flex: 1, padding: '16px', fontSize: '1.1rem' }} onClick={() => { setDepositGoalId(activeGoal.id); setDepositMode('subtract'); }}>
+                💸 扣减金额
+              </button>
+            </div>
+
+            {/* 高级配置区 */}
+            <div className="glass-card" style={{ padding: '24px', marginBottom: '40px' }}>
+              <h3 style={{ margin: '0 0 20px 0', fontSize: '1.1rem' }}>⚙️ 目标配置</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>总金额目标</label>
+                  <input type="number" value={editForm.target} onChange={e => setEditForm({ ...editForm, target: e.target.value })} style={{ width: '100%' }} />
                 </div>
-              )}
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '8px' }}>每月计划存入</label>
+                  <input type="number" value={editForm.monthly} onChange={e => setEditForm({ ...editForm, monthly: e.target.value })} style={{ width: '100%' }} />
+                </div>
+              </div>
+              <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.9rem', color: 'var(--primary)' }}>
+                  ⏱️ 预计达成：{calculateTimeToGoal(Number(editForm.target), activeGoal.savedAmount, Number(editForm.monthly)) || '未设置'}
+                </span>
+                <button className="btn-primary" style={{ padding: '10px 20px' }} onClick={handleUpdateGoalConfig}>保存修改</button>
+              </div>
+            </div>
+
+            {/* 专属流水记录 */}
+            <h3 style={{ fontSize: '1.2rem', marginBottom: '20px' }}>📝 该目标流水记录</h3>
+            {activeGoalTxs.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)' }}>暂无记录，存一笔试试吧。</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {activeGoalTxs.map(tx => (
+                  <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px' }}>
+                    <div>
+                      <div style={{ fontWeight: 500, color: tx.amount > 0 ? 'var(--text-main)' : 'var(--danger)' }}>
+                        {tx.amount > 0 ? '存入' : '扣除'}
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(tx.date).toLocaleString()}</div>
+                    </div>
+                    <div style={{ fontWeight: 600, fontSize: '1.1rem', color: tx.amount > 0 ? 'var(--success)' : 'var(--danger)' }}>
+                      {tx.amount > 0 ? '+' : '-'}{formatMoney(tx.amount)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ================= 弹窗：总流水账本 ================= */}
+      {showLedger && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
+          <div className="glass-modal" style={{ width: '90%', maxWidth: '500px', maxHeight: '80vh', borderRadius: '24px', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ padding: '24px', borderBottom: '1px solid var(--card-border)', display: 'flex', justifyContent: 'space-between' }}>
+              <h2 style={{ margin: 0, fontSize: '1.2rem' }}>📖 全局流水</h2>
+              <button onClick={() => setShowLedger(false)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1.2rem', cursor: 'pointer' }}>✕</button>
+            </div>
+            <div style={{ padding: '24px', overflowY: 'auto', flex: 1 }}>
+              {transactions.length === 0 ? <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>还没有任何流水</p> : 
+                transactions.map(tx => (
+                  <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '16px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                    <div>
+                      <div style={{ fontWeight: 500 }}>{tx.goalName}</div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(tx.date).toLocaleString()}</div>
+                    </div>
+                    <div style={{ fontWeight: 600, color: tx.amount > 0 ? 'var(--success)' : 'var(--danger)' }}>
+                      {tx.amount > 0 ? '+' : '-'}{formatMoney(tx.amount)}
+                    </div>
+                  </div>
+                ))
+              }
             </div>
           </div>
         </div>
       )}
 
-      {/* ================= 弹窗：设置面板 ================= */}
+      {/* ================= 弹窗：设置 ================= */}
       {showSettings && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'flex-end', zIndex: 1000 }}>
-          <div style={{ width: '100%', maxWidth: '400px', background: 'var(--card-bg)', height: '100%', padding: '32px', overflowY: 'auto' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', justifyContent: 'flex-end', zIndex: 1000 }} className="animate-fade-in">
+          <div className="glass-modal" style={{ width: '100%', maxWidth: '400px', height: '100%', padding: '32px', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '32px' }}>
-              <h2 style={{ margin: 0 }}>⚙️ 系统设置</h2>
-              <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: 'var(--text-main)' }}>✕</button>
+              <h2 style={{ margin: 0 }}>⚙️ 设置</h2>
+              <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', color: 'white', fontSize: '1.5rem', cursor: 'pointer' }}>✕</button>
             </div>
+            
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               <div>
-                <h3 style={{ fontSize: '1rem', marginBottom: '12px' }}>外观主题</h3>
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  <button onClick={() => setSettings(s => ({ ...s, theme: 'light' }))} style={{ flex: 1, padding: '12px', borderRadius: '10px', cursor: 'pointer', border: settings.theme === 'light' ? '2px solid var(--primary)' : '1px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text-main)' }}>☀️ 浅色</button>
-                  <button onClick={() => setSettings(s => ({ ...s, theme: 'dark' }))} style={{ flex: 1, padding: '12px', borderRadius: '10px', cursor: 'pointer', border: settings.theme === 'dark' ? '2px solid var(--primary)' : '1px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text-main)' }}>🌙 深色</button>
-                </div>
-              </div>
-              <div>
-                <h3 style={{ fontSize: '1rem', marginBottom: '12px' }}>显示货币</h3>
+                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>货币符号</h3>
                 <div style={{ display: 'flex', gap: '10px' }}>
                   {['¥', '$', '€'].map(c => (
-                    <button key={c} onClick={() => setSettings(s => ({ ...s, currency: c as any }))} style={{ flex: 1, padding: '12px', borderRadius: '10px', cursor: 'pointer', border: settings.currency === c ? '2px solid var(--primary)' : '1px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text-main)', fontWeight: 600 }}>{c}</button>
+                    <button key={c} onClick={() => saveSettings({ ...settings, currency: c as any })} style={{ flex: 1, padding: '12px', borderRadius: '10px', cursor: 'pointer', border: settings.currency === c ? '2px solid var(--primary)' : '1px solid var(--card-border)', background: 'rgba(255,255,255,0.05)', color: 'white', fontWeight: 600 }}>{c}</button>
                   ))}
                 </div>
               </div>
+
               <div>
-                <h3 style={{ fontSize: '1rem', marginBottom: '12px' }}>功能开关</h3>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
-                  <span>隐私模式 (隐藏金额)</span>
-                  <input type="checkbox" checked={settings.hideAmounts} onChange={e => setSettings(s => ({ ...s, hideAmounts: e.target.checked }))} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
+                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--text-muted)' }}>偏好设置</h3>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
+                  <span>隐藏金额 (隐私模式)</span>
+                  <input type="checkbox" checked={settings.hideAmounts} onChange={e => saveSettings({ ...settings, hideAmounts: e.target.checked })} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
-                  <span>卡片交互动画</span>
-                  <input type="checkbox" checked={settings.animations} onChange={e => setSettings(s => ({ ...s, animations: e.target.checked }))} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid var(--card-border)' }}>
+                  <span>UI 动画特效</span>
+                  <input type="checkbox" checked={settings.animations} onChange={e => saveSettings({ ...settings, animations: e.target.checked })} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0' }}>
-                  <span>删除时二次确认</span>
-                  <input type="checkbox" checked={settings.confirmDelete} onChange={e => setSettings(s => ({ ...s, confirmDelete: e.target.checked }))} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0' }}>
+                  <span>删除前二次确认</span>
+                  <input type="checkbox" checked={settings.confirmDelete} onChange={e => saveSettings({ ...settings, confirmDelete: e.target.checked })} style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }} />
                 </div>
               </div>
-              <div style={{ marginTop: '20px', paddingTop: '20px', borderTop: '1px solid var(--border)' }}>
-                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--danger)' }}>数据安全</h3>
+
+              <div style={{ marginTop: '20px', paddingTop: '20px', borderTop: '1px solid var(--card-border)' }}>
+                <h3 style={{ fontSize: '1rem', marginBottom: '12px', color: 'var(--danger)' }}>数据管理</h3>
                 <div style={{ display: 'flex', gap: '10px' }}>
-                  <button onClick={exportData} style={{ flex: 1, padding: '10px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text-main)' }}>📤 导出备份</button>
-                  <button onClick={() => fileInputRef.current?.click()} style={{ flex: 1, padding: '10px', borderRadius: '8px', cursor: 'pointer', border: '1px solid var(--border)', background: 'var(--input-bg)', color: 'var(--text-main)' }}>📥 导入数据</button>
+                  <button className="btn-glass" style={{ flex: 1, padding: '10px' }} onClick={exportData}>📤 备份数据</button>
+                  <button className="btn-glass" style={{ flex: 1, padding: '10px' }} onClick={() => fileInputRef.current?.click()}>📥 导入数据</button>
                 </div>
                 <input type="file" accept=".json" ref={fileInputRef} onChange={importData} style={{ display: 'none' }} />
               </div>
@@ -467,31 +498,35 @@ export default function App() {
         </div>
       )}
 
-      {/* ================= 弹窗：新增目标 ================= */}
+      {/* ================= 弹窗：新建目标 ================= */}
       {isAddModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ width: '90%', maxWidth: '400px', background: 'var(--card-bg)', padding: '32px', borderRadius: '20px' }}>
-            <h2 style={{ margin: '0 0 24px 0' }}>🎯 新增目标</h2>
-            <input style={ui.input} placeholder="目标名称 (如: 买电脑)" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} />
-            <input style={ui.input} type="number" placeholder="目标金额" value={formData.target} onChange={e => setFormData({ ...formData, target: e.target.value })} />
-            <input style={ui.input} type="number" placeholder="每月计划存 (可选)" value={formData.monthly} onChange={e => setFormData({ ...formData, monthly: e.target.value })} />
-            <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-              <button onClick={() => setIsAddModalOpen(false)} style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: 'var(--input-bg)', color: 'var(--text-main)', cursor: 'pointer' }}>取消</button>
-              <button onClick={handleAddGoal} style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: 'var(--primary)', color: 'white', cursor: 'pointer', fontWeight: 600 }}>保存</button>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
+          <div className="glass-modal" style={{ width: '90%', maxWidth: '400px', padding: '32px', borderRadius: '24px' }}>
+            <h2 style={{ margin: '0 0 24px 0' }}>✨ 新建目标</h2>
+            <input style={{ width: '100%', marginBottom: '16px' }} placeholder="目标名称 (如: 换新电脑)" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} />
+            <input style={{ width: '100%', marginBottom: '16px' }} type="number" placeholder="目标金额" value={formData.target} onChange={e => setFormData({ ...formData, target: e.target.value })} />
+            <input style={{ width: '100%', marginBottom: '24px' }} type="number" placeholder="每月计划存 (可选)" value={formData.monthly} onChange={e => setFormData({ ...formData, monthly: e.target.value })} />
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button className="btn-glass" style={{ flex: 1, padding: '14px' }} onClick={() => setIsAddModalOpen(false)}>取消</button>
+              <button className="btn-primary" style={{ flex: 1, padding: '14px' }} onClick={handleAddGoal}>确认创建</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ================= 弹窗：存入金额 ================= */}
+      {/* ================= 弹窗：存入/扣减 ================= */}
       {depositGoalId && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ width: '90%', maxWidth: '320px', background: 'var(--card-bg)', padding: '32px', borderRadius: '20px' }}>
-            <h2 style={{ margin: '0 0 24px 0', fontSize: '1.2rem' }}>💰 存入金额</h2>
-            <input style={ui.input} type="number" placeholder="输入存入金额" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} autoFocus />
-            <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-              <button onClick={() => setDepositGoalId(null)} style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: 'var(--input-bg)', color: 'var(--text-main)', cursor: 'pointer' }}>取消</button>
-              <button onClick={handleDeposit} style={{ flex: 1, padding: '12px', borderRadius: '10px', border: 'none', background: 'var(--success)', color: 'white', cursor: 'pointer', fontWeight: 600 }}>确认存入</button>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} className="animate-fade-in">
+          <div className="glass-modal" style={{ width: '90%', maxWidth: '320px', padding: '32px', borderRadius: '24px' }}>
+            <h2 style={{ margin: '0 0 24px 0', fontSize: '1.2rem' }}>
+              {depositMode === 'add' ? '💰 存入金额' : '💸 扣减金额'}
+            </h2>
+            <input style={{ width: '100%', marginBottom: '24px', fontSize: '1.2rem', textAlign: 'center' }} type="number" placeholder="0.00" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} autoFocus />
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button className="btn-glass" style={{ flex: 1, padding: '14px' }} onClick={() => setDepositGoalId(null)}>取消</button>
+              <button className="btn-primary" style={{ flex: 1, padding: '14px', background: depositMode === 'add' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #ef4444, #b91c1c)' }} onClick={executeTransaction}>
+                确认{depositMode === 'add' ? '存入' : '扣除'}
+              </button>
             </div>
           </div>
         </div>
